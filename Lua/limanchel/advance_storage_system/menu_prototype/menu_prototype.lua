@@ -1,4 +1,5 @@
 local menu_prototype = {}
+local menu_view = require("limanchel.advance_storage_system.menu_view.menu_view")
 
 local HOOK_ID = "limanchel.advance_storage_system.menu_prototype"
 local REFRESH_INTERVAL = 0.2
@@ -22,6 +23,8 @@ local CABINETS = {
 ---@field count integer
 ---@field condition integer
 ---@field quality integer
+---@field slots (Barotrauma.Item|false)[]
+---@field slots_key string
 
 ---Возвращает выбранный шкаф со штатной панелью слотов.
 ---@return Barotrauma.Items.Components.ItemContainer?
@@ -72,6 +75,14 @@ local function collect_rows(inventory)
             if row then
                row.count = row.count + 1
             else
+               local slots, slot_ids = {}, {}
+               if nested then
+                  for index = 0, nested.Capacity - 1 do
+                     local slot = nested.GetItemAt(index)
+                     slots[#slots + 1] = slot or false
+                     slot_ids[#slot_ids + 1] = slot and tostring(slot.ID) or "-"
+                  end
+               end
                row = {
                   key = key,
                   item = item,
@@ -79,6 +90,8 @@ local function collect_rows(inventory)
                   count = 1,
                   condition = math.floor(math.min(100, math.max(0, item.ConditionPercentage)) + 0.5),
                   quality = item.Quality,
+                  slots = slots,
+                  slots_key = table.concat(slot_ids, ","),
                }
                by_key[key] = row
                rows[#rows + 1] = row
@@ -112,71 +125,16 @@ local function matching_rows(rows, query)
    return matches
 end
 
----@param parent Barotrauma.RectTransform
----@param width integer
----@param height integer
----@param x integer
----@param y integer
----@return Barotrauma.RectTransform
-local function rect(parent, width, height, x, y)
-   local transform = GUI.RectTransform(Point(width, height), parent)
-   transform.AbsoluteOffset = Point(x, y)
-   return transform
-end
-
----@param parent Barotrauma.RectTransform
----@param width integer
----@param height integer
----@param x integer
----@param y integer
----@param text string
----@return Barotrauma.GUITextBlock
-local function label(parent, width, height, x, y, text)
-   local block = GUI.TextBlock(rect(parent, width, height, x, y), text)
-   block.CanBeFocused = false
-   return block
-end
-
----@param list Barotrauma.GUIListBox
----@param row menu_prototype.Row
----@param height integer
-local function add_row(list, row, height)
-   local width = list.Content.Rect.Width
-   local frame = GUI.Frame(rect(list.Content.RectTransform, width, height, 0, 0), nil)
-   frame.CanBeFocused = false
-   frame.Color = Color(Int32(37), Int32(50), Int32(54), Int32(255))
-   local parent = frame.RectTransform
-   local item = row.item
-   local sprite = item.Prefab.InventoryIcon or item.Sprite
-   if sprite then
-      local icon = GUI.Image(rect(parent, height - 6, height - 6, 3, 3), sprite, true)
-      icon.CanBeFocused = false
-      icon.Color = item.GetInventoryIconColor()
-   end
-   local amount = label(parent, height, height - 4, 0, 3, tostring(row.count))
-   amount.TextAlignment = GUI.Alignment.BottomRight
-   amount.TextScale = 0.8
-
-   local name = label(parent, width - height - 65, height, height + 4, 0, row.name)
-   name.AutoScaleHorizontal = true
-   local details = ("%d%%"):format(row.condition)
-   if row.quality > 0 then
-      details = ("%d%% · %d"):format(row.condition, row.quality)
-   end
-   local status = label(parent, 60, height, width - 65, 0, details)
-   status.TextAlignment = GUI.Alignment.Right
-   local color_step = row.condition * 2.55
-   local red = math.floor(math.min(255, 510 - 2 * color_step))
-   local green = math.floor(math.min(255, 2 * color_step))
-   status.TextColor = Color(Int32(red), Int32(green), Int32(60), Int32(255))
-end
-
----@param list Barotrauma.GUIListBox
+---@param view menu_view.View
 ---@param previous menu_prototype.Row[]
 ---@param rows menu_prototype.Row[]
----@param height integer
 ---@param reset boolean
-local function render(list, previous, rows, height, reset)
+local function render(view, previous, rows, reset)
+   local list, height = view.list, view.row_height
+   local subscriber = GUI.KeyboardDispatcher.Subscriber
+   if subscriber and list.IsParentOf(subscriber) then
+      subscriber.Deselect()
+   end
    local step = height + list.Spacing
    local old_range = math.max(0, list.TotalSize - list.Content.Rect.Height)
    local offset = list.BarScroll * old_range
@@ -184,7 +142,7 @@ local function render(list, previous, rows, height, reset)
    local anchor = previous[index]
    list.ClearChildren()
    for _, row in ipairs(rows) do
-      add_row(list, row, height)
+      menu_view.add_row(view, row)
    end
 
    list.UpdateScrollBarSize()
@@ -219,6 +177,7 @@ local function has_changed(previous, rows)
          or row.condition ~= old.condition
          or row.name ~= old.name
          or row.quality ~= old.quality
+         or row.slots_key ~= old.slots_key
       then
          return true
       end
@@ -227,31 +186,22 @@ local function has_changed(previous, rows)
 end
 
 ---@param cabinet Barotrauma.Items.Components.ItemContainer
-local function open(cabinet)
+---@param icons table<string, Barotrauma.Sprite>
+local function open(cabinet, icons)
    local canvas = GUI.Canvas.Instance
    local slots = cabinet.GuiFrame.Rect
    local gap = 8
    local right_space = canvas.Rect.Right - slots.Right - gap * 2
    local left_space = slots.Left - canvas.Rect.Left - gap * 2
-   local width = math.min(370, math.max(right_space, left_space))
-   local height = math.min(360, canvas.Rect.Height - 2 * gap)
-   local frame = GUI.Frame(rect(canvas, width, height, 0, 0), "ItemUI")
-   local parent = frame.RectTransform
-   label(parent, width - 20, 24, 10, 6, "Поиск по названию")
-   local search = GUI.TextBox(rect(parent, width - 20, 30, 10, 30))
-   local list = GUI.ListBox(rect(parent, width - 20, height - 78, 10, 68))
-   list.CanTakeKeyBoardFocus = false
-   list.KeepSpaceForScrollBar = true
-   list.Spacing = 3
-   list.UpdateDimensions()
-
-   local row_height = 36
-   local visible_rows = {}
-   local rows = {}
+   local width = math.min(680, math.max(280, right_space, left_space))
+   local view = menu_view.new(canvas, width, icons)
+   local parent = view.frame.RectTransform
+   local visible_rows, rows = {}, {}
    local refresh_at = 0
-   search.OnTextChangedDelegate = function(_, query)
+   view.search.OnTextChangedDelegate = function(_, query)
+      view.search_hint.Visible = query == ""
       local matches = matching_rows(rows, query)
-      render(list, visible_rows, matches, row_height, true)
+      render(view, visible_rows, matches, true)
       visible_rows = matches
       return true
    end
@@ -262,33 +212,34 @@ local function open(cabinet)
       if x + width + gap > canvas.Rect.Right then
          x = current_slots.Left - gap - width
       end
-      local y = math.min(current_slots.Top, canvas.Rect.Bottom - height - gap)
+      x = math.min(x, canvas.Rect.Right - width - gap)
+      local y = math.min(current_slots.Top, canvas.Rect.Bottom - view.frame.Rect.Height - gap)
       parent.AbsoluteOffset = Point(math.max(gap, x - canvas.Rect.Left), math.max(gap, y - canvas.Rect.Top))
 
       local now = Timer.GetTime()
       if now >= refresh_at then
          refresh_at = now + REFRESH_INTERVAL
          rows = collect_rows(cabinet.Inventory)
-         local matches = matching_rows(rows, search.Text)
+         local matches = matching_rows(rows, view.search.Text)
          if has_changed(visible_rows, matches) then
-            render(list, visible_rows, matches, row_height, false)
+            render(view, visible_rows, matches, false)
             visible_rows = matches
          end
       end
-      frame.AddToGUIUpdateList()
+      menu_view.draw(view)
    end
 
    local function close()
-      search.Deselect()
-      frame.RemoveFromGUIUpdateList(true)
-      parent.Parent = nil
+      menu_view.close(view)
    end
 
    return { update = update, close = close }
 end
 
 ---Подключает клиентскую панель к жизненному циклу игрового экрана.
-function menu_prototype.start()
+---@param mod_path string
+function menu_prototype.start(mod_path)
+   local icons = menu_view.load_icons(mod_path)
    local cabinet, menu
 
    local function close()
@@ -303,7 +254,7 @@ function menu_prototype.start()
       if selected ~= cabinet then
          close()
          if selected then
-            menu = open(selected)
+            menu = open(selected, icons)
             cabinet = selected
          end
       end
@@ -312,7 +263,12 @@ function menu_prototype.start()
       end
    end, Hook.HookMethodType.After)
    Hook.Add("roundEnd", HOOK_ID, close)
-   Hook.Add("stop", HOOK_ID, close)
+   Hook.Add("stop", HOOK_ID, function()
+      close()
+      for _, sprite in pairs(icons) do
+         sprite.Remove()
+      end
+   end)
 end
 
 return menu_prototype
