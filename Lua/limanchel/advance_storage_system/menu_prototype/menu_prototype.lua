@@ -316,39 +316,72 @@ local function patch_case_slots()
       "System.Boolean",
       "System.Boolean",
    }, function(inventory, args)
+      if args["user"] == Character.Controlled and portable_case.is_case(inventory.GetItemAt(args["index"])) then
+         for _, item in ipairs(Inventory.DraggingItems) do
+            if item == args["item"] then
+               args.PreventExecution = true
+               return false
+            end
+         end
+      end
+   end, before)
+
+   -- При броске на кейс в мире TryPutItem проверяет место и сохраняет остаток в источнике.
+   local world_drop
+   Hook.Patch(HOOK_ID, inventory_type, "UpdateDragging", {}, function()
+      if Inventory.DraggingItemToWorld and not Inventory.SelectedSlot and PlayerInput.PrimaryMouseButtonReleased() then
+         local character = Character.Controlled
+         local item = character.FocusedItem
+         if portable_case.is_case(item) and character.CanAccessInventory(item.OwnInventory) then
+            world_drop = item.OwnInventory
+         end
+      end
+   end, before)
+   Hook.Patch(HOOK_ID, inventory_type, "UpdateDragging", {}, function()
+      world_drop = nil
+   end, Hook.HookMethodType.After)
+   local quick_use = 0
+   local function mark_quick_use()
+      quick_use = quick_use + 1
+   end
+   local function unmark_quick_use()
+      quick_use = quick_use - 1
+   end
+   for _, method in ipairs({ "GetQuickUseAction", "QuickUseItem" }) do
+      Hook.Patch(HOOK_ID, "Barotrauma.CharacterInventory", method, mark_quick_use, before)
+      Hook.Patch(HOOK_ID, "Barotrauma.CharacterInventory", method, unmark_quick_use, Hook.HookMethodType.After)
+   end
+
+   -- Быстрое использование оставляет кейс за пределами выбора экипированных получателей.
+   Hook.Patch(HOOK_ID, inventory_type, "CanBePut", { "Barotrauma.Item" }, function(inventory, args)
+      if inventory == world_drop then
+         args.PreventExecution = true
+         return true
+      end
+      local owner = inventory.Owner
       if
-         args["user"] == Character.Controlled
-         and portable_case.is_case(inventory.GetItemAt(args["index"]))
-         and Inventory.DraggingItems.Contains(args["item"])
+         quick_use > 0
+         and owner
+         and LuaUserData.IsTargetType(owner, "Barotrauma.Item")
+         and portable_case.is_case(owner)
       then
          args.PreventExecution = true
          return false
       end
    end, before)
-
-   -- При отказе кейса в мире обычная ветка может выбросить предмет на пол.
-   Hook.Patch(HOOK_ID, inventory_type, "UpdateDragging", {}, function()
-      if
-         not Inventory.DraggingItemToWorld
-         or Inventory.SelectedSlot
-         or not PlayerInput.PrimaryMouseButtonReleased()
-      then
-         return
-      end
-      local character = Character.Controlled
-      local item = character.FocusedItem
-      if portable_case.is_case(item) then
-         local inventory, dragged = item.OwnInventory, Inventory.DraggingItems[0]
-         if
-            not character.CanAccessInventory(inventory)
-            or not portable_case.can_add(inventory, dragged)
-            or not inventory.CanBePut(dragged)
-         then
-            character.ClearInputs()
-            Inventory.DraggingItems.Clear()
+   Hook.Patch(
+      HOOK_ID,
+      "Barotrauma.ItemInventory",
+      "FindAllowedSlot",
+      { "Barotrauma.Item", "System.Boolean" },
+      function(inventory, args)
+         if quick_use > 0 and portable_case.is_case(inventory.Owner) then
+            args.PreventExecution = true
+            return -1
          end
-      end
-   end, before)
+      end,
+      before
+   )
 end
 
 ---Подключает два независимых меню к интерфейсу игрового экрана.
@@ -378,7 +411,7 @@ function menu_prototype.start(mod_path)
    end
 
    local function update_case(character)
-      local dragging = Inventory.DraggingItems.Count > 0
+      local dragging = #Inventory.DraggingItems > 0
       local now = Timer.GetTime()
       local hovered = Inventory.SelectedSlot
       if

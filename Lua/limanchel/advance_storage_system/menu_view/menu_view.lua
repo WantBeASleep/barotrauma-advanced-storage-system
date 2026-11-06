@@ -337,6 +337,7 @@ function menu_view.add_row(view, row)
    local quantity = normalized_quantity(view.quantities[row.key])
    local amount = input(parent, width - 141, take_y, 52, 36, quantity, nil, GUI.Alignment.Center)
    if view.on_take then
+      view.quantities[row.key] = quantity
       amount.OnTextChangedDelegate = function(_, text)
          view.quantities[row.key] = text
          return true
