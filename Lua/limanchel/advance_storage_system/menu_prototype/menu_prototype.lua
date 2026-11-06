@@ -1,8 +1,10 @@
 local menu_prototype = {}
 local menu_view = require("limanchel.advance_storage_system.menu_view.menu_view")
+local portable_case = require("limanchel.advance_storage_system.portable_case.portable_case")
 
 local HOOK_ID = "limanchel.advance_storage_system.menu_prototype"
 local REFRESH_INTERVAL = 0.2
+local HOVER_GRACE = 0.45
 
 local CABINETS = {
    suppliescabinet = true,
@@ -43,40 +45,33 @@ local function selected_cabinet()
    end
 end
 
----Группирует предметы по ванильной совместимости без ограничения количества в строке.
----@param item Barotrauma.Item
----@param inventory Barotrauma.ItemInventory Инвентарь шкафа, в котором сравниваются предметы.
----@return string
-local function row_key(item, inventory)
-   if item.Prefab.GetMaxStackSize(inventory) > 1 then
-      local condition = item.IsFullCondition and "full" or (math.abs(item.Condition) < 0.0001 and "empty")
-      if condition then
-         return tostring(item.Prefab.Identifier) .. ":" .. item.Quality .. ":" .. condition
-      end
-   end
-   return tostring(item.ID)
+local function is_mobile_storage(item)
+   return item.HasTag("mobilecontainer") or item.HasTag("crate") or item.HasTag("cargocontainer")
 end
 
----Разворачивает вложенные хранилища в плоский список. Встроенные слоты оборудования остаются за его строкой.
+---В шкафу разворачивает вложенные хранилища. В кейсе показывает прямое содержимое.
 ---@param inventory Barotrauma.ItemInventory
----@return menu_prototype.Row[]
-local function collect_rows(inventory)
-   local rows, by_key = {}, {}
+---@param direct boolean
+---@return menu_prototype.Row[], integer
+local function collect_rows(inventory, direct)
+   local rows, by_key, count = {}, {}, 0
 
    ---@param storage Barotrauma.ItemInventory
    local function collect(storage)
       for item in storage.AllItems do
+         count = count + 1
          local nested = item.OwnInventory
-         if nested and (item.HasTag("mobilecontainer") or item.HasTag("crate") or item.HasTag("cargocontainer")) then
+         local mobile_storage = nested and is_mobile_storage(item)
+         if mobile_storage and not direct then
             collect(nested)
          else
-            local key = row_key(item, inventory)
+            local key = portable_case.row_key(item, inventory)
             local row = by_key[key]
             if row then
                row.count = row.count + 1
             else
                local slots, slot_ids = {}, {}
-               if nested then
+               if nested and not mobile_storage then
                   for index = 0, nested.Capacity - 1 do
                      local slot = nested.GetItemAt(index)
                      slots[#slots + 1] = slot or false
@@ -108,7 +103,7 @@ local function collect_rows(inventory)
       end
       return left_name < right_name
    end)
-   return rows
+   return rows, count
 end
 
 ---@param rows menu_prototype.Row[]
@@ -185,19 +180,39 @@ local function has_changed(previous, rows)
    return false
 end
 
----@param cabinet Barotrauma.Items.Components.ItemContainer
+---@param inventory Barotrauma.ItemInventory
 ---@param icons table<string, Barotrauma.Sprite>
-local function open(cabinet, icons)
+---@param anchor fun(): Microsoft.Xna.Framework.Rectangle
+---@param case_item Barotrauma.Item?
+---@param side string?
+local function open(inventory, icons, anchor, case_item, side)
    local canvas = GUI.Canvas.Instance
-   local slots = cabinet.GuiFrame.Rect
+   local slots = anchor()
    local gap = 8
    local right_space = canvas.Rect.Right - slots.Right - gap * 2
    local left_space = slots.Left - canvas.Rect.Left - gap * 2
-   local width = math.min(680, math.max(280, right_space, left_space))
+   local space = math.max(right_space, left_space)
+   if side == "left" then
+      space = left_space
+   elseif side == "right" then
+      space = right_space
+   elseif side == "above" then
+      space = canvas.Rect.Width - 2 * gap
+   end
+   local width = math.min(case_item and 460 or 680, math.max(280, space))
    local view = menu_view.new(canvas, width, icons)
    local parent = view.frame.RectTransform
    local visible_rows, rows = {}, {}
    local refresh_at = 0
+   if case_item then
+      view.on_take = function(key, quantity)
+         local character = Character.Controlled
+         if portable_case.can_open(character, case_item) then
+            portable_case.request_take(character, case_item, key, quantity)
+            refresh_at = 0
+         end
+      end
+   end
    view.search.OnTextChangedDelegate = function(_, query)
       view.search_hint.Visible = query == ""
       local matches = matching_rows(rows, query)
@@ -206,61 +221,252 @@ local function open(cabinet, icons)
       return true
    end
 
-   local function update()
-      local current_slots = cabinet.GuiFrame.Rect
-      local x = current_slots.Right + gap
-      if x + width + gap > canvas.Rect.Right then
+   local function update(draw)
+      local current_slots = anchor()
+      local height = view.frame.Rect.Height
+      local x, y = current_slots.Right + gap, current_slots.Top
+      if side == "above" then
+         x = current_slots.Center.X - math.floor(width / 2)
+         y = current_slots.Top - gap - height
+      elseif side == "left" or (not side and x + width + gap > canvas.Rect.Right) then
          x = current_slots.Left - gap - width
       end
       x = math.min(x, canvas.Rect.Right - width - gap)
-      local y = math.min(current_slots.Top, canvas.Rect.Bottom - view.frame.Rect.Height - gap)
+      y = math.min(y, canvas.Rect.Bottom - height - gap)
       parent.AbsoluteOffset = Point(math.max(gap, x - canvas.Rect.Left), math.max(gap, y - canvas.Rect.Top))
 
       local now = Timer.GetTime()
       if now >= refresh_at then
          refresh_at = now + REFRESH_INTERVAL
-         rows = collect_rows(cabinet.Inventory)
+         local count
+         rows, count = collect_rows(inventory, case_item ~= nil)
+         if case_item then
+            view.capacity.Text = ("Занято: %d / %d"):format(count, portable_case.limit)
+         end
          local matches = matching_rows(rows, view.search.Text)
          if has_changed(visible_rows, matches) then
             render(view, visible_rows, matches, false)
             visible_rows = matches
          end
       end
-      menu_view.draw(view)
+      if draw then
+         menu_view.draw(view)
+      end
    end
 
    local function close()
       menu_view.close(view)
    end
 
-   return { update = update, close = close }
+   local function contains(position)
+      if view.frame.Rect.Contains(position) then
+         return true
+      end
+      for _, dialog in pairs(view.dialogs) do
+         if dialog.Rect.Contains(position) then
+            return true
+         end
+      end
+      return false
+   end
+
+   return {
+      update = update,
+      close = close,
+      contains = contains,
+      rect = function()
+         return view.frame.Rect
+      end,
+   }
 end
 
----Подключает клиентскую панель к жизненному циклу игрового экрана.
----@param mod_path string
-function menu_prototype.start(mod_path)
-   local icons = menu_view.load_icons(mod_path)
-   local cabinet, menu
-
-   local function close()
-      if menu then
-         menu.close()
-         menu, cabinet = nil, nil
+---Убирает клиентскую сетку кейса, оставляя его штатный инвентарь доступным игре.
+local function patch_case_slots()
+   local function skip_case(inventory, args)
+      if portable_case.is_case(inventory.GetItemAt(args["slotIndex"])) then
+         args.PreventExecution = true
       end
    end
 
-   Hook.Patch(HOOK_ID, "Barotrauma.GameScreen", "AddToGUIUpdateList", {}, function()
-      local selected = selected_cabinet()
-      if selected ~= cabinet then
-         close()
-         if selected then
-            menu = open(selected, icons)
-            cabinet = selected
+   local inventory_type = "Barotrauma.Inventory"
+   local before = Hook.HookMethodType.Before
+   Hook.Patch(HOOK_ID, inventory_type, "GetSubInventory", { "System.Int32" }, skip_case, before)
+   Hook.Patch(
+      HOOK_ID,
+      inventory_type,
+      "UpdateSubInventory",
+      { "System.Single", "System.Int32", "Barotrauma.Camera" },
+      skip_case,
+      before
+   )
+   Hook.Patch(
+      HOOK_ID,
+      inventory_type,
+      "DrawSubInventory",
+      { "Microsoft.Xna.Framework.Graphics.SpriteBatch", "System.Int32" },
+      skip_case,
+      before
+   )
+
+   -- Ванильный перенос сначала пытается поместить предмет внутрь и при отказе пробует обмен.
+   Hook.Patch(HOOK_ID, inventory_type, "TrySwapping", {
+      "System.Int32",
+      "Barotrauma.Item",
+      "Barotrauma.Character",
+      "System.Boolean",
+      "System.Boolean",
+   }, function(inventory, args)
+      if
+         args["user"] == Character.Controlled
+         and portable_case.is_case(inventory.GetItemAt(args["index"]))
+         and Inventory.DraggingItems.Contains(args["item"])
+      then
+         args.PreventExecution = true
+         return false
+      end
+   end, before)
+
+   -- При отказе кейса в мире обычная ветка может выбросить предмет на пол.
+   Hook.Patch(HOOK_ID, inventory_type, "UpdateDragging", {}, function()
+      if
+         not Inventory.DraggingItemToWorld
+         or Inventory.SelectedSlot
+         or not PlayerInput.PrimaryMouseButtonReleased()
+      then
+         return
+      end
+      local character = Character.Controlled
+      local item = character.FocusedItem
+      if portable_case.is_case(item) then
+         local inventory, dragged = item.OwnInventory, Inventory.DraggingItems[0]
+         if
+            not character.CanAccessInventory(inventory)
+            or not portable_case.can_add(inventory, dragged)
+            or not inventory.CanBePut(dragged)
+         then
+            character.ClearInputs()
+            Inventory.DraggingItems.Clear()
          end
       end
-      if menu then
-         menu.update()
+   end, before)
+end
+
+---Подключает два независимых меню к интерфейсу игрового экрана.
+---@param mod_path string
+function menu_prototype.start(mod_path)
+   patch_case_slots()
+   local icons = menu_view.load_icons(mod_path)
+   local cabinet, cabinet_menu, active_case
+
+   local function close_case()
+      if active_case then
+         active_case.menu.close()
+         active_case = nil
       end
+   end
+
+   local function close_cabinet()
+      if cabinet_menu then
+         cabinet_menu.close()
+         cabinet_menu, cabinet = nil, nil
+      end
+   end
+
+   local function close()
+      close_case()
+      close_cabinet()
+   end
+
+   local function update_case(character)
+      local dragging = Inventory.DraggingItems.Count > 0
+      local now = Timer.GetTime()
+      local hovered = Inventory.SelectedSlot
+      if
+         hovered
+         and hovered.Slot.MouseOn()
+         and (
+            hovered.ParentInventory == character.Inventory or (cabinet and hovered.ParentInventory == cabinet.Inventory)
+         )
+      then
+         local item = hovered.ParentInventory.GetItemAt(hovered.SlotIndex)
+         if portable_case.can_open(character, item) then
+            if active_case and active_case.item == item and active_case.parent == hovered.ParentInventory then
+               active_case.slot = hovered
+               active_case.expires_at = now + HOVER_GRACE
+            elseif not dragging then
+               close_case()
+               local current = {
+                  item = item,
+                  parent = hovered.ParentInventory,
+                  slot = hovered,
+                  expires_at = now + HOVER_GRACE,
+               }
+               local function anchor()
+                  local slot = current.slot.Slot
+                  local bounds = slot.Rect
+                  return Rectangle(
+                     bounds.X + math.floor(slot.DrawOffset.X),
+                     bounds.Y + math.floor(slot.DrawOffset.Y),
+                     bounds.Width,
+                     bounds.Height
+                  )
+               end
+               local side = "above"
+               if cabinet and current.parent == cabinet.Inventory then
+                  local container = cabinet
+                  anchor = function()
+                     return container.GuiFrame.Rect
+                  end
+                  side = cabinet_menu.rect().X >= anchor().X and "left" or "right"
+               end
+               current.menu = open(item.OwnInventory, icons, anchor, item, side)
+               active_case = current
+            end
+         end
+      end
+
+      if not active_case then
+         return
+      end
+      local current = active_case
+      if
+         not portable_case.can_open(character, current.item)
+         or current.item.ParentInventory ~= current.parent
+         or current.parent.GetItemAt(current.slot.SlotIndex) ~= current.item
+         or (current.parent ~= character.Inventory and (not cabinet or current.parent ~= cabinet.Inventory))
+      then
+         close_case()
+         return
+      end
+      if current.menu.contains(PlayerInput.MousePosition) and not dragging then
+         current.expires_at = now + HOVER_GRACE
+      elseif now > current.expires_at then
+         close_case()
+         return
+      end
+      current.menu.update(not dragging)
+   end
+
+   Hook.Patch(HOOK_ID, "Barotrauma.GameScreen", "AddToGUIUpdateList", {}, function()
+      local character = Character.Controlled
+      if not character or GUI.PauseMenuOpen or GUI.SettingsMenuOpen then
+         close()
+         return
+      end
+      local selected = selected_cabinet()
+      if selected ~= cabinet then
+         close_cabinet()
+         if selected then
+            cabinet = selected
+            cabinet_menu = open(selected.Inventory, icons, function()
+               return selected.GuiFrame.Rect
+            end)
+         end
+      end
+      if cabinet_menu then
+         cabinet_menu.update(true)
+      end
+      update_case(character)
    end, Hook.HookMethodType.After)
    Hook.Add("roundEnd", HOOK_ID, close)
    Hook.Add("stop", HOOK_ID, function()

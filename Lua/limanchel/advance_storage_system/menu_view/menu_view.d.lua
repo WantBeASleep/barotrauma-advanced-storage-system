@@ -5,6 +5,9 @@
 ---@field search Barotrauma.GUITextBox
 ---@field search_hint Barotrauma.GUITextBlock
 ---@field list Barotrauma.GUIListBox
+---@field capacity Barotrauma.GUITextBlock
+---@field quantities table<string, string>
+---@field on_take (fun(key: string, quantity: integer))?
 ---@field icons table<string, Barotrauma.Sprite>
 ---@field dialogs table<string, Barotrauma.GUIFrame>
 ---@field foreground string?

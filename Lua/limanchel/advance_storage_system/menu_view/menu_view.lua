@@ -326,8 +326,30 @@ function menu_view.add_row(view, row)
    )
    local take_y = compact and height - 45 or 66
    show_slots(parent, row, text_x, compact and 104 or 60, width - text_x - (compact and 9 or 151))
-   input(parent, width - 141, take_y, 52, 36, "1", nil, GUI.Alignment.Center)
-   button(parent, width - 81, take_y, 72, 36, "Взять")
+   local function normalized_quantity(text)
+      local quantity = tonumber(text)
+      if not quantity or quantity % 1 ~= 0 then
+         quantity = 1
+      end
+      return tostring(math.min(row.count, math.max(1, quantity)))
+   end
+
+   local quantity = normalized_quantity(view.quantities[row.key])
+   local amount = input(parent, width - 141, take_y, 52, 36, quantity, nil, GUI.Alignment.Center)
+   if view.on_take then
+      amount.OnTextChangedDelegate = function(_, text)
+         view.quantities[row.key] = text
+         return true
+      end
+   end
+   button(parent, width - 81, take_y, 72, 36, "Взять", function()
+      if view.on_take then
+         local current = normalized_quantity(amount.Text)
+         view.quantities[row.key] = current
+         amount.Text = current
+         view.on_take(row.key, tonumber(current))
+      end
+   end)
 end
 
 local function dismiss(frame)
@@ -636,6 +658,7 @@ function menu_view.new(parent, width, icons)
       row_height = compact and 204 or 120,
       mode = 1,
       propagate = false,
+      quantities = {},
    }
    local favorites = button(root, pad + 1, pad + 1, 34, 34, "", function()
       if view.dialogs.favorites then
@@ -658,7 +681,7 @@ function menu_view.new(parent, width, icons)
    view.down_icon = image(filters.RectTransform, 4, 17, 10, 12, icons.down, palette.arrow)
    panel(filters.RectTransform, 16, 4, 1, 24, palette.line)
    view.filter_icon = image(filters.RectTransform, 19, 3, 27, 27, icons.tray, palette.filter_off)
-   label(
+   view.capacity = label(
       root,
       width - 144 - pad,
       compact and 49 or 13,

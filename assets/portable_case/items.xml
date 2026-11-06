@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <Item name="" identifier="ass_portable_case" category="Equipment" tags="mediumitem,mobilecontainer,tool" scale="0.5" fireproof="true" description="" impactsoundtag="impact_metal_heavy" interactdistance="100">
+    <PreferredContainer primary="locker" />
+    <Deconstruct time="10">
+      <Item identifier="steel" />
+    </Deconstruct>
+    <Fabricate suitablefabricators="fabricator" requiredtime="20">
+      <RequiredSkill identifier="mechanical" level="20" />
+      <Item identifier="steel" amount="2" />
+    </Fabricate>
+    <Price baseprice="120" />
+    <InventoryIcon texture="%ModDir%/assets/portable_case/icon.png" sourcerect="0,0,64,64" origin="0.5,0.6" />
+    <Sprite texture="Content/Items/Tools/tools.png" sourcerect="314,1,94,74" origin="0.5,0.5" depth="0.6" />
+    <Body width="90" height="60" density="20" />
+    <Holdable slots="Any,RightHand,LeftHand" controlpose="true" handle1="0,18" holdangle="90" msg="ItemMsgPickUpSelect" />
+    <ItemContainer capacity="255" maxstacksize="63" extrastacksize="63" canbeselected="false" drawinventory="true" allowdraganddrop="true" quickusemovesitemsinside="false" />
+  </Item>
+</Items>
