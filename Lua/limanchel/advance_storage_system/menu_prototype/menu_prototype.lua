@@ -52,14 +52,13 @@ end
 ---В шкафу разворачивает вложенные хранилища. В кейсе показывает прямое содержимое.
 ---@param inventory Barotrauma.ItemInventory
 ---@param direct boolean
----@return menu_prototype.Row[], integer
+---@return menu_prototype.Row[]
 local function collect_rows(inventory, direct)
-   local rows, by_key, count = {}, {}, 0
+   local rows, by_key = {}, {}
 
    ---@param storage Barotrauma.ItemInventory
    local function collect(storage)
       for item in storage.AllItems do
-         count = count + 1
          local nested = item.OwnInventory
          local mobile_storage = nested and is_mobile_storage(item)
          if mobile_storage and not direct then
@@ -103,7 +102,7 @@ local function collect_rows(inventory, direct)
       end
       return left_name < right_name
    end)
-   return rows, count
+   return rows
 end
 
 ---@param rows menu_prototype.Row[]
@@ -238,11 +237,7 @@ local function open(inventory, icons, anchor, case_item, side)
       local now = Timer.GetTime()
       if now >= refresh_at then
          refresh_at = now + REFRESH_INTERVAL
-         local count
-         rows, count = collect_rows(inventory, case_item ~= nil)
-         if case_item then
-            view.capacity.Text = ("Занято: %d / %d"):format(count, portable_case.limit)
-         end
+         rows = collect_rows(inventory, case_item ~= nil)
          local matches = matching_rows(rows, view.search.Text)
          if has_changed(visible_rows, matches) then
             render(view, visible_rows, matches, false)

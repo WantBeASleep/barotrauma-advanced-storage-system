@@ -641,7 +641,7 @@ end
 function menu_view.new(parent, width, icons)
    local compact = width <= 620
    local pad = compact and 10 or 12
-   local toolbar_height = compact and 79 or 60
+   local toolbar_height = 60
    local search_y = toolbar_height + pad
    local list_y = search_y + 38 + pad + 11
    local height = math.min(list_y + 450, parent.Rect.Height - 24)
@@ -682,17 +682,6 @@ function menu_view.new(parent, width, icons)
    view.down_icon = image(filters.RectTransform, 4, 17, 10, 12, icons.down, palette.arrow)
    panel(filters.RectTransform, 16, 4, 1, 24, palette.line)
    view.filter_icon = image(filters.RectTransform, 19, 3, 27, 27, icons.tray, palette.filter_off)
-   view.capacity = label(
-      root,
-      width - 144 - pad,
-      compact and 49 or 13,
-      144,
-      34,
-      "Занято: 0 / 0",
-      palette.muted,
-      GUI.Alignment.Right,
-      0.85
-   )
 
    view.search, view.search_hint = input(root, pad + 1, search_y, width - 2 * pad - 48, 38, "", "Поиск…")
    local categories_open = false

@@ -44,19 +44,6 @@ end
 
 describe("Переносной кейс", function()
    it(
-      "ограничивает число непосредственных предметов, сохраняя возможность переместить свой предмет",
-      function()
-         local item, items = make_case(1024)
-         items[1].OwnInventory = make_case(1024).OwnInventory
-         assert.equals(1024, portable_case.count(item.OwnInventory))
-         assert.is_false(portable_case.can_add(item.OwnInventory, make_item(1025)))
-         assert.is_true(portable_case.can_add(item.OwnInventory, items[1]))
-         local almost_full = make_case(1023)
-         assert.is_true(portable_case.can_add(almost_full.OwnInventory, make_item(1024)))
-      end
-   )
-
-   it(
       "выдаёт только подходящие и помещающиеся предметы из актуального инвентаря",
       function()
          local item, items = make_case(5)

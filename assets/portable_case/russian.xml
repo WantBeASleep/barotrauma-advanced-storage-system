@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Russian" nowhitespace="false" translatedname="Русский">
   <entityname.ass_portable_case>Переносной кейс</entityname.ass_portable_case>
-  <entitydescription.ass_portable_case>Кейс для хранения до 1024 предметов. Наведите на его слот для просмотра и получения содержимого.</entitydescription.ass_portable_case>
+  <entitydescription.ass_portable_case>Кейс с 255 слотами. Наведите на его слот для просмотра и получения содержимого.</entitydescription.ass_portable_case>
 </infotexts>

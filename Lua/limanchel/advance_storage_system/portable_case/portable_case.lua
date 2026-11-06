@@ -4,25 +4,9 @@ local ITEM_ID = "ass_portable_case"
 local TAKE_MESSAGE = "limanchel.advance_storage_system.portable_case.take"
 local HOOK_ID = "limanchel.advance_storage_system.portable_case"
 
-portable_case.limit = 1024
-
 ---Проверяет тип конкретного предмета.
 function portable_case.is_case(item)
    return item ~= nil and not item.Removed and tostring(item.Prefab.Identifier) == ITEM_ID
-end
-
----Считает непосредственно лежащие в кейсе экземпляры.
-function portable_case.count(inventory)
-   local count = 0
-   for _ in inventory.AllItems do
-      count = count + 1
-   end
-   return count
-end
-
----Перемещение внутри кейса не расходует дополнительное место.
-function portable_case.can_add(inventory, item)
-   return item ~= nil and (item.ParentInventory == inventory or portable_case.count(inventory) < portable_case.limit)
 end
 
 ---Объединяет совместимые предметы независимо от числа физических стаков.
@@ -127,7 +111,11 @@ function portable_case.preserve_items(inventory, received, can_receive)
    end
 end
 
-local function start_server()
+function portable_case.start()
+   if not SERVER then
+      return
+   end
+
    local inventory_type = "Barotrauma.Inventory"
    local list_type = "System.Collections.Generic.List`1[System.UInt16]"
    if not LuaUserData.IsRegistered(list_type) then
@@ -159,48 +147,10 @@ local function start_server()
       local item = Entity.FindEntityByID(message.ReadUInt16())
       local count = message.ReadUInt16()
       local key = message.ReadString()
-      if client and item and LuaUserData.IsTargetType(item, "Barotrauma.Item") and count <= portable_case.limit then
+      if client and item and LuaUserData.IsTargetType(item, "Barotrauma.Item") then
          portable_case.take(client.Character, item, key, count)
       end
    end)
-end
-
-function portable_case.start()
-   local inventory_type = "Barotrauma.ItemInventory"
-   Hook.Patch(
-      HOOK_ID,
-      inventory_type,
-      "FindAllowedSlot",
-      { "Barotrauma.Item", "System.Boolean" },
-      function(inventory, args)
-         if portable_case.is_case(inventory.Owner) and not portable_case.can_add(inventory, args["item"]) then
-            args.PreventExecution = true
-            return -1
-         end
-      end,
-      Hook.HookMethodType.Before
-   )
-
-   -- Серверная синхронизация ванильного перетаскивания передаёт точный индекс слота.
-   Hook.Patch(HOOK_ID, inventory_type, "TryPutItem", {
-      "Barotrauma.Item",
-      "System.Int32",
-      "System.Boolean",
-      "System.Boolean",
-      "Barotrauma.Character",
-      "System.Boolean",
-      "System.Boolean",
-      "System.Boolean",
-   }, function(inventory, args)
-      if portable_case.is_case(inventory.Owner) and not portable_case.can_add(inventory, args["item"]) then
-         args.PreventExecution = true
-         return false
-      end
-   end, Hook.HookMethodType.Before)
-
-   if SERVER then
-      start_server()
-   end
 end
 
 return portable_case
