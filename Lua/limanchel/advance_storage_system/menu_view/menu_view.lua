@@ -258,8 +258,8 @@ local function show_slots(parent, row, x, y, width, size)
    local target = parent
    local scroll
    if slot_width > width then
-      scroll = listbox(parent, x, y, width, size + 8, spacing, true)
-      scroll.ScrollBar.RectTransform.Resize(Point(width, 6), false)
+      -- GUIListBox отводит полосе до трети высоты при каждом пересчёте.
+      scroll = listbox(parent, x, y, width, size + math.ceil(size / 2) + 2, spacing, true)
       scroll.ResizeContentToMakeSpaceForScrollBar = true
       target = scroll.Content.RectTransform
       x, y = 0, 0
@@ -362,7 +362,7 @@ function menu_view.add_row(view, row, existing)
       favorite and palette.gold
    )
    local take_y = math.floor((height - 28) / 2)
-   show_slots(parent, row, slots_x, 32, slots_width, slot_size)
+   show_slots(parent, row, slots_x, 28, slots_width, slot_size)
    local function normalized_quantity(text)
       local quantity = text and text:match("^[0-9]+$") and tonumber(text) or 1
       return tostring(math.min(row.count, math.max(1, quantity)))
