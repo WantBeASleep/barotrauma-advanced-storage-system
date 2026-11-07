@@ -7,16 +7,6 @@ local HOOK_ID = "limanchel.advance_storage_system.menu_prototype"
 local REFRESH_INTERVAL = 0.2
 local HOVER_GRACE = 0.45
 
----@class menu_prototype.Row
----@field key string
----@field item Barotrauma.Item
----@field name string
----@field count integer
----@field condition integer
----@field quality integer
----@field slots (Barotrauma.Item|false)[]
----@field slots_key string
-
 ---Возвращает выбранный шкаф со штатной панелью слотов.
 ---@return Barotrauma.Items.Components.ItemContainer?
 local function selected_cabinet()
@@ -41,6 +31,15 @@ local function collect_rows(inventory, direct)
          row.count = row.count + 1
       else
          local slots, slot_ids = {}, {}
+         local condition
+         -- Условия показа собственного состояния из штатного Inventory.DrawSlot.
+         if
+            not item.IsFullCondition
+            and not item.Prefab.HideConditionBar
+            and (not nested or not nested.Container.ShowConditionInContainedStateIndicator)
+         then
+            condition = math.floor(math.min(100, math.max(0, item.ConditionPercentage)) + 0.5)
+         end
          if nested and not mobile_storage then
             for index = 0, nested.Capacity - 1 do
                local slot = nested.GetItemAt(index)
@@ -53,7 +52,7 @@ local function collect_rows(inventory, direct)
             item = item,
             name = item.Name,
             count = 1,
-            condition = math.floor(math.min(100, math.max(0, item.ConditionPercentage)) + 0.5),
+            condition = condition,
             quality = item.Quality,
             slots = slots,
             slots_key = table.concat(slot_ids, ","),

@@ -2,11 +2,11 @@ local busted = require("busted")
 local assert = require("luassert")
 
 local MODULE = "limanchel.advance_storage_system.menu_view.menu_view"
-local menu_view, view, buttons, now
+local menu_view, view, buttons, labels, images, now
 local saved = {}
 -- selene: allow(global_usage)
 local globals = _G
-local global_names = { "GUI", "LuaUserData", "Color", "Int32", "Point", "Vector4", "Timer" }
+local global_names = { "GUI", "LuaUserData", "Color", "Int32", "Point", "Vector4", "Timer", "Inventory" }
 
 local function row(count)
    return {
@@ -45,7 +45,8 @@ busted.describe("Количество и отказ выдачи в меню", f
          saved[name] = globals[name]
       end
       saved.module = package.loaded[MODULE]
-      buttons, now = {}, 10
+      buttons, labels, images, now = {}, {}, {}, 10
+      globals.Inventory = { SlotSpriteSmall = {} }
       globals.Int32 = function(value)
          return value
       end
@@ -77,7 +78,14 @@ busted.describe("Количество и отказ выдачи в меню", f
             return { Rect = { Width = size.X, Height = size.Y }, Parent = parent }
          end,
          Frame = component,
-         TextBlock = component,
+         TextBlock = function(transform, text)
+            labels[#labels + 1] = text
+            return component(transform)
+         end,
+         Image = function(transform, sprite)
+            images[#images + 1] = sprite
+            return component(transform)
+         end,
          Button = function(transform, text)
             local button = component(transform)
             button.text = text
@@ -147,6 +155,38 @@ busted.describe("Количество и отказ выдачи в меню", f
          globals[name] = saved[name]
       end
    end)
+
+   busted.it(
+      "скрывает процент для строки без показателя состояния",
+      function()
+         local item_row = row(1)
+         item_row.condition = nil
+         labels = {}
+         menu_view.add_row(view, item_row)
+         for _, text in ipairs(labels) do
+            assert.is_nil(text:find("%%"))
+         end
+      end
+   )
+
+   busted.it("сохраняет процент неполного состояния", function()
+      local item_row = row(1)
+      item_row.condition = 42
+      labels = {}
+      menu_view.add_row(view, item_row)
+      assert.is_truthy(table.concat(labels, "\n"):find("42%", 1, true))
+   end)
+
+   busted.it(
+      "использует штатный фон у основной и встроенных иконок",
+      function()
+         local item_row = row(1)
+         item_row.slots = { false, false }
+         images = {}
+         menu_view.add_row(view, item_row)
+         assert.same({ Inventory.SlotSpriteSmall, Inventory.SlotSpriteSmall, Inventory.SlotSpriteSmall }, images)
+      end
+   )
 
    busted.it(
       "убирает нецифровые символы, сохраняя допустимые цифры",

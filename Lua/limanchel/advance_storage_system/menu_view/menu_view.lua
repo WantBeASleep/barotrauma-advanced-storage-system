@@ -201,6 +201,17 @@ local function image(parent, x, y, width, height, sprite, tint)
    return icon
 end
 
+local function item_slot(parent, x, y, size, border)
+   local frame = panel(parent, x, y, size, size, Color.Transparent)
+   if border then
+      frame.OutlineColor = border
+      frame.OutlineThickness = 1
+   end
+   local inset = border and 1 or 0
+   image(frame.RectTransform, inset, inset, size - 2 * inset, size - 2 * inset, Inventory.SlotSpriteSmall)
+   return frame
+end
+
 local function listbox(parent, x, y, width, height, spacing, horizontal)
    local list = GUI.ListBox(rect(parent, x, y, width, height), horizontal or false, nil, nil)
    list.KeepSpaceForScrollBar = not horizontal
@@ -266,7 +277,7 @@ local function show_slots(parent, row, x, y, width, size)
    end
    for index, slot in ipairs(row.slots) do
       local position = target == parent and x + (index - 1) * (size + spacing) or 0
-      local frame = well(target, position, y, size, size, palette.well, palette.border)
+      local frame = item_slot(target, position, y, size)
       if slot then
          image(
             frame.RectTransform,
@@ -307,8 +318,7 @@ function menu_view.add_row(view, row, existing)
    end
    local size = compact and 36 or 44
    local quality_color = row.quality ~= 0 and GUI.Style.GetQualityColor(row.quality) or nil
-   local icon =
-      well(parent, 7, math.floor((height - size) / 2), size, size, palette.well, quality_color or palette.border)
+   local icon = item_slot(parent, 7, math.floor((height - size) / 2), size, quality_color)
    if quality_color then
       icon.ToolTip = quality_names[row.quality]
    end
@@ -330,7 +340,7 @@ function menu_view.add_row(view, row, existing)
    local slots_width = slot_size * 2 + 3
    local slots_x = amount_x - slots_width - 8
    local meta_right = #row.slots > 0 and slots_x - 6 or amount_x - 8
-   local condition_width = compact and 31 or 35
+   local condition_width = row.condition and (compact and 31 or 35) or 0
    local quality_width = math.min(118, meta_right - text_x - condition_width - 4)
    local condition_x = text_x
    if quality_color and quality_width > 12 then
@@ -338,17 +348,19 @@ function menu_view.add_row(view, row, existing)
       quality.ToolTip = quality_names[row.quality]
       condition_x = text_x + quality_width + 4
    end
-   label(
-      parent,
-      condition_x,
-      32,
-      condition_width,
-      20,
-      ("%d%%"):format(row.condition),
-      condition_color(row.condition),
-      nil,
-      0.78
-   )
+   if row.condition then
+      label(
+         parent,
+         condition_x,
+         32,
+         condition_width,
+         20,
+         ("%d%%"):format(row.condition),
+         condition_color(row.condition),
+         nil,
+         0.78
+      )
+   end
 
    local star = button(parent, star_x, 6, 20, 20, "")
    star.ToolTip = "В избранное"
