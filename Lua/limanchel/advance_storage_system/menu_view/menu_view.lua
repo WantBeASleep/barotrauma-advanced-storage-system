@@ -58,8 +58,8 @@ local picker_examples = {
    "fuelrod",
    "exosuit",
 }
-local favorite_examples = { "batterycell", "aluminium", "weldingfueltank" }
-local favorite_by_id = { batterycell = true, aluminium = true, weldingfueltank = true }
+local favorite_examples = {}
+local favorite_by_id = {}
 local quality_names = {
    [-1] = "Плохое качество",
    [1] = "Хорошее качество",
