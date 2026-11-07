@@ -100,8 +100,8 @@ end
 
 local function well(parent, x, y, width, height, color, border)
    local frame = panel(parent, x, y, width, height, border)
-   panel(frame.RectTransform, 1, 1, width - 2, height - 2, color)
-   return frame
+   local background = panel(frame.RectTransform, 1, 1, width - 2, height - 2, color)
+   return frame, background
 end
 
 local function label(parent, x, y, width, height, text, color, alignment, scale)
@@ -171,7 +171,7 @@ local function input(parent, x, y, width, height, text, placeholder, alignment)
       hint = label(transform, 10, 1, width - 20, height - 2, placeholder, palette.muted)
       hint.Visible = text == ""
    end
-   return box, hint
+   return box, hint, border
 end
 
 local function image(parent, x, y, width, height, sprite, tint)
@@ -268,12 +268,12 @@ end
 ---Создаёт строку предмета по обычному или компактному макету.
 ---@param view menu_view.View
 ---@param row menu_prototype.Row
-function menu_view.add_row(view, row)
+function menu_view.add_row(view, row, existing)
    local list, compact = view.list, view.compact
    local width, height = list.Content.Rect.Width, view.row_height
    local item = row.item
    local favorite = favorite_by_id[tostring(item.Prefab.Identifier)]
-   local frame = well(
+   local frame, background = well(
       list.Content.RectTransform,
       0,
       0,
@@ -327,30 +327,106 @@ function menu_view.add_row(view, row)
    local take_y = compact and height - 45 or 66
    show_slots(parent, row, text_x, compact and 104 or 60, width - text_x - (compact and 9 or 151))
    local function normalized_quantity(text)
-      local quantity = tonumber(text)
-      if not quantity or quantity % 1 ~= 0 then
-         quantity = 1
-      end
+      local quantity = text and text:match("^[0-9]+$") and tonumber(text) or 1
       return tostring(math.min(row.count, math.max(1, quantity)))
    end
 
-   local quantity = normalized_quantity(view.quantities[row.key])
-   local amount = input(parent, width - 141, take_y, 52, 36, quantity, nil, GUI.Alignment.Center)
-   if view.on_take then
+   local control = existing or {}
+   local amount = control.amount
+   if amount then
+      control.border.RectTransform.Parent = parent
+   else
+      local quantity = normalized_quantity(view.quantities[row.key])
+      local created, _, border = input(parent, width - 141, take_y, 52, 36, quantity, nil, GUI.Alignment.Center)
+      amount = created
+      control.amount, control.border = amount, border
       view.quantities[row.key] = quantity
       amount.OnTextChangedDelegate = function(_, text)
-         view.quantities[row.key] = text
+         local digits = text:gsub("[^0-9]", "")
+         if digits ~= text then
+            local prefix = text:sub(1, amount.CaretIndex):gsub("[^0-9]", "")
+            -- Повторный обработчик получает уже отфильтрованный текст и не меняет его.
+            amount.Text = digits
+            amount.CaretIndex = #prefix
+         else
+            view.quantities[row.key] = text
+         end
          return true
       end
    end
-   button(parent, width - 81, take_y, 72, 36, "Взять", function()
-      if view.on_take then
-         local current = normalized_quantity(amount.Text)
-         view.quantities[row.key] = current
+
+   local function commit_quantity()
+      local current = normalized_quantity(amount.Text)
+      view.quantities[row.key] = current
+      if amount.Text ~= current then
          amount.Text = current
-         view.on_take(row.key, tonumber(current))
+      end
+      return tonumber(current)
+   end
+
+   amount.OnEnterPressed = function()
+      commit_quantity()
+      amount.Deselect()
+      return true
+   end
+   control.commit, control.background = commit_quantity, background
+   view.row_controls[row.key] = control
+   local remaining = (view.failures[row.key] or 0) - Timer.GetTime()
+   if remaining > 0 then
+      background.Flash(Color.Red, remaining, true)
+   else
+      view.failures[row.key] = nil
+   end
+   button(parent, width - 81, take_y, 72, 36, "Взять", function()
+      local current = commit_quantity()
+      if view.on_take then
+         view.on_take(row.key, current)
       end
    end)
+end
+
+---Перестраивает строки, сохраняя незавершённый ввод и положение курсора.
+function menu_view.replace_rows(view, rows)
+   local subscriber = GUI.KeyboardDispatcher.Subscriber
+   local editing
+   for _, row in ipairs(rows) do
+      local control = view.row_controls[row.key]
+      if control and control.amount == subscriber then
+         editing = { key = row.key, control = control }
+         -- Сохраняем сам GUITextBox, включая выделение и текущие события ввода.
+         control.border.RectTransform.Parent = nil
+         break
+      end
+   end
+   if subscriber and not editing and view.list.IsParentOf(subscriber) then
+      subscriber.Deselect()
+   end
+
+   view.list.ClearChildren()
+   view.row_controls = {}
+   for _, row in ipairs(rows) do
+      local existing = editing and editing.key == row.key and editing.control or nil
+      menu_view.add_row(view, row, existing)
+   end
+end
+
+---Проверяет завершённый ввод после ухода из поля штатного GUITextBox.
+function menu_view.update_quantities(view)
+   local subscriber = GUI.KeyboardDispatcher.Subscriber
+   for _, control in pairs(view.row_controls) do
+      if control.amount ~= subscriber then
+         control.commit()
+      end
+   end
+end
+
+---Запускает штатную красную вспышку на фоне строки.
+function menu_view.flash_row(view, key)
+   view.failures[key] = Timer.GetTime() + 1.5
+   local control = view.row_controls[key]
+   if control then
+      control.background.Flash(Color.Red, 1.5, true)
+   end
 end
 
 local function dismiss(frame)
@@ -660,6 +736,8 @@ function menu_view.new(parent, width, icons)
       mode = 1,
       propagate = false,
       quantities = {},
+      row_controls = {},
+      failures = {},
    }
    local favorites = button(root, pad + 1, pad + 1, 34, 34, "", function()
       if view.dialogs.favorites then

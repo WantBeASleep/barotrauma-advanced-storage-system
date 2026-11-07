@@ -1,22 +1,11 @@
 local menu_prototype = {}
 local menu_view = require("limanchel.advance_storage_system.menu_view.menu_view")
 local portable_case = require("limanchel.advance_storage_system.portable_case.portable_case")
+local storage_take = require("limanchel.advance_storage_system.storage_take.storage_take")
 
 local HOOK_ID = "limanchel.advance_storage_system.menu_prototype"
 local REFRESH_INTERVAL = 0.2
 local HOVER_GRACE = 0.45
-
-local CABINETS = {
-   suppliescabinet = true,
-   mediumsteelcabinet = true,
-   mediumwindowedsteelcabinet = true,
-   steelcabinet = true,
-   securesteelcabinet = true,
-   medcabinet = true,
-   toxcabinet = true,
-   divingsuitlocker = true,
-   divingsuitlocker2 = true,
-}
 
 ---@class menu_prototype.Row
 ---@field key string
@@ -31,22 +20,10 @@ local CABINETS = {
 ---Возвращает выбранный шкаф со штатной панелью слотов.
 ---@return Barotrauma.Items.Components.ItemContainer?
 local function selected_cabinet()
-   local character = Character.Controlled
-   local item = character and character.SelectedItem
-   if not item or item.Removed or not CABINETS[tostring(item.Prefab.Identifier)] then
-      return nil
+   local inventory = storage_take.cabinet_inventory(Character.Controlled)
+   if inventory and inventory.Container.GuiFrame.Visible then
+      return inventory.Container
    end
-   if not character.CanInteractWith(item) then
-      return nil
-   end
-   local container = item.OwnInventory.Container
-   if container.DrawInventory and container.CanBeSelected and container.GuiFrame.Visible then
-      return container
-   end
-end
-
-local function is_mobile_storage(item)
-   return item.HasTag("mobilecontainer") or item.HasTag("crate") or item.HasTag("cargocontainer")
 end
 
 ---В шкафу разворачивает вложенные хранилища. В кейсе показывает прямое содержимое.
@@ -56,45 +33,35 @@ end
 local function collect_rows(inventory, direct)
    local rows, by_key = {}, {}
 
-   ---@param storage Barotrauma.ItemInventory
-   local function collect(storage)
-      for item in storage.AllItems do
-         local nested = item.OwnInventory
-         local mobile_storage = nested and is_mobile_storage(item)
-         if mobile_storage and not direct then
-            collect(nested)
-         else
-            local key = portable_case.row_key(item, inventory)
-            local row = by_key[key]
-            if row then
-               row.count = row.count + 1
-            else
-               local slots, slot_ids = {}, {}
-               if nested and not mobile_storage then
-                  for index = 0, nested.Capacity - 1 do
-                     local slot = nested.GetItemAt(index)
-                     slots[#slots + 1] = slot or false
-                     slot_ids[#slot_ids + 1] = slot and tostring(slot.ID) or "-"
-                  end
-               end
-               row = {
-                  key = key,
-                  item = item,
-                  name = item.Name,
-                  count = 1,
-                  condition = math.floor(math.min(100, math.max(0, item.ConditionPercentage)) + 0.5),
-                  quality = item.Quality,
-                  slots = slots,
-                  slots_key = table.concat(slot_ids, ","),
-               }
-               by_key[key] = row
-               rows[#rows + 1] = row
+   storage_take.visit_items(inventory, direct, function(item, _, mobile_storage)
+      local nested = item.OwnInventory
+      local key = storage_take.row_key(item, inventory)
+      local row = by_key[key]
+      if row then
+         row.count = row.count + 1
+      else
+         local slots, slot_ids = {}, {}
+         if nested and not mobile_storage then
+            for index = 0, nested.Capacity - 1 do
+               local slot = nested.GetItemAt(index)
+               slots[#slots + 1] = slot or false
+               slot_ids[#slot_ids + 1] = slot and tostring(slot.ID) or "-"
             end
          end
+         row = {
+            key = key,
+            item = item,
+            name = item.Name,
+            count = 1,
+            condition = math.floor(math.min(100, math.max(0, item.ConditionPercentage)) + 0.5),
+            quality = item.Quality,
+            slots = slots,
+            slots_key = table.concat(slot_ids, ","),
+         }
+         by_key[key] = row
+         rows[#rows + 1] = row
       end
-   end
-
-   collect(inventory)
+   end)
    table.sort(rows, function(left, right)
       local left_name, right_name = left.name:lower(), right.name:lower()
       if left_name == right_name then
@@ -125,19 +92,12 @@ end
 ---@param reset boolean
 local function render(view, previous, rows, reset)
    local list, height = view.list, view.row_height
-   local subscriber = GUI.KeyboardDispatcher.Subscriber
-   if subscriber and list.IsParentOf(subscriber) then
-      subscriber.Deselect()
-   end
    local step = height + list.Spacing
    local old_range = math.max(0, list.TotalSize - list.Content.Rect.Height)
    local offset = list.BarScroll * old_range
    local index = math.floor(offset / step) + 1
    local anchor = previous[index]
-   list.ClearChildren()
-   for _, row in ipairs(rows) do
-      menu_view.add_row(view, row)
-   end
+   menu_view.replace_rows(view, rows)
 
    list.UpdateScrollBarSize()
    local range = math.max(0, list.TotalSize - list.Content.Rect.Height)
@@ -182,9 +142,10 @@ end
 ---@param inventory Barotrauma.ItemInventory
 ---@param icons table<string, Barotrauma.Sprite>
 ---@param anchor fun(): Microsoft.Xna.Framework.Rectangle
+---@param menu_id integer
 ---@param case_item Barotrauma.Item?
 ---@param side string?
-local function open(inventory, icons, anchor, case_item, side)
+local function open(inventory, icons, anchor, menu_id, case_item, side)
    local canvas = GUI.Canvas.Instance
    local slots = anchor()
    local gap = 8
@@ -203,14 +164,12 @@ local function open(inventory, icons, anchor, case_item, side)
    local parent = view.frame.RectTransform
    local visible_rows, rows = {}, {}
    local refresh_at = 0
-   if case_item then
-      view.on_take = function(key, quantity)
-         local character = Character.Controlled
-         if portable_case.can_open(character, case_item) then
-            portable_case.request_take(character, case_item, key, quantity)
-            refresh_at = 0
-         end
+   view.on_take = function(key, quantity)
+      local character = Character.Controlled
+      if character and storage_take.request(character, inventory.Owner, key, quantity, menu_id) then
+         menu_view.flash_row(view, key)
       end
+      refresh_at = 0
    end
    view.search.OnTextChangedDelegate = function(_, query)
       view.search_hint.Visible = query == ""
@@ -238,12 +197,23 @@ local function open(inventory, icons, anchor, case_item, side)
       if now >= refresh_at then
          refresh_at = now + REFRESH_INTERVAL
          rows = collect_rows(inventory, case_item ~= nil)
+         local present = {}
+         for _, row in ipairs(rows) do
+            present[row.key] = true
+         end
+         for key in pairs(view.quantities) do
+            if not present[key] then
+               view.quantities[key] = nil
+               view.failures[key] = nil
+            end
+         end
          local matches = matching_rows(rows, view.search.Text)
          if has_changed(visible_rows, matches) then
             render(view, visible_rows, matches, false)
             visible_rows = matches
          end
       end
+      menu_view.update_quantities(view)
       if draw then
          menu_view.draw(view)
       end
@@ -266,6 +236,11 @@ local function open(inventory, icons, anchor, case_item, side)
    end
 
    return {
+      id = menu_id,
+      flash_row = function(key)
+         menu_view.flash_row(view, key)
+         refresh_at = 0
+      end,
       update = update,
       close = close,
       contains = contains,
@@ -385,6 +360,20 @@ function menu_prototype.start(mod_path)
    patch_case_slots()
    local icons = menu_view.load_icons(mod_path)
    local cabinet, cabinet_menu, active_case
+   local next_menu_id = 0
+
+   local function open_menu(inventory, anchor, case_item, side)
+      next_menu_id = next_menu_id + 1
+      return open(inventory, icons, anchor, next_menu_id, case_item, side)
+   end
+
+   storage_take.receive_blocked(function(menu_id, key)
+      if cabinet_menu and cabinet_menu.id == menu_id then
+         cabinet_menu.flash_row(key)
+      elseif active_case and active_case.menu.id == menu_id then
+         active_case.menu.flash_row(key)
+      end
+   end)
 
    local function close_case()
       if active_case then
@@ -413,7 +402,8 @@ function menu_prototype.start(mod_path)
          hovered
          and hovered.Slot.MouseOn()
          and (
-            hovered.ParentInventory == character.Inventory or (cabinet and hovered.ParentInventory == cabinet.Inventory)
+            hovered.ParentInventory == character.Inventory
+            or (cabinet and hovered.ParentInventory == cabinet.Inventory)
          )
       then
          local item = hovered.ParentInventory.GetItemAt(hovered.SlotIndex)
@@ -447,7 +437,7 @@ function menu_prototype.start(mod_path)
                   end
                   side = cabinet_menu.rect().X >= anchor().X and "left" or "right"
                end
-               current.menu = open(item.OwnInventory, icons, anchor, item, side)
+               current.menu = open_menu(item.OwnInventory, anchor, item, side)
                active_case = current
             end
          end
@@ -486,7 +476,7 @@ function menu_prototype.start(mod_path)
          close_cabinet()
          if selected then
             cabinet = selected
-            cabinet_menu = open(selected.Inventory, icons, function()
+            cabinet_menu = open_menu(selected.Inventory, function()
                return selected.GuiFrame.Rect
             end)
          end

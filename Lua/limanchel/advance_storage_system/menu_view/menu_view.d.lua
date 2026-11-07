@@ -6,6 +6,8 @@
 ---@field search_hint Barotrauma.GUITextBlock
 ---@field list Barotrauma.GUIListBox
 ---@field quantities table<string, string>
+---@field row_controls table<string, {amount: Barotrauma.GUITextBox, commit: fun(): integer, background: Barotrauma.GUIFrame, border: Barotrauma.GUIFrame}>
+---@field failures table<string, number>
 ---@field on_take (fun(key: string, quantity: integer))?
 ---@field icons table<string, Barotrauma.Sprite>
 ---@field dialogs table<string, Barotrauma.GUIFrame>
@@ -20,7 +22,10 @@
 ---@class menu_view.Module
 ---@field load_icons fun(path: string): table<string, Barotrauma.Sprite> Загружает пиктограммы.
 ---@field new fun(parent: Barotrauma.RectTransform, width: integer, icons: table<string, Barotrauma.Sprite>): menu_view.View Создаёт интерфейс.
----@field add_row fun(view: menu_view.View, row: menu_prototype.Row) Добавляет строку предмета.
+---@field add_row fun(view: menu_view.View, row: menu_prototype.Row, existing: table?) Добавляет строку предмета.
+---@field replace_rows fun(view: menu_view.View, rows: menu_prototype.Row[]) Обновляет строки с сохранением ввода.
+---@field update_quantities fun(view: menu_view.View) Проверяет завершённый ввод.
+---@field flash_row fun(view: menu_view.View, key: string) Подсвечивает отказ размещения.
 ---@field draw fun(view: menu_view.View) Регистрирует видимые элементы на текущем кадре.
 ---@field close fun(view: menu_view.View) Закрывает интерфейс и его окна.
 local menu_view = {}
