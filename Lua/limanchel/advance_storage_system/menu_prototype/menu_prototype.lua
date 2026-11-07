@@ -159,7 +159,7 @@ local function open(inventory, icons, anchor, menu_id, case_item, side)
    elseif side == "above" then
       space = canvas.Rect.Width - 2 * gap
    end
-   local width = math.min(case_item and 460 or 680, math.max(280, space))
+   local width = math.min(460, math.max(280, space))
    local view = menu_view.new(canvas, width, icons)
    local parent = view.frame.RectTransform
    local visible_rows, rows = {}, {}

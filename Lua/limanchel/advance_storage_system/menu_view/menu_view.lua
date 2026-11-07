@@ -6,31 +6,34 @@ local function rgb(red, green, blue)
 end
 
 local palette = {
-   text = rgb(224, 229, 223),
-   muted = rgb(185, 198, 199),
-   gold = rgb(241, 211, 119),
-   shell = rgb(25, 34, 38),
-   toolbar = rgb(38, 50, 54),
-   row = rgb(34, 44, 48),
-   row_favorite = rgb(73, 63, 40),
-   favorite_border = rgb(161, 138, 81),
-   favorite_header = rgb(57, 55, 40),
-   dialog = rgb(32, 43, 47),
-   filter_header = rgb(48, 64, 68),
-   line = rgb(69, 87, 91),
-   border = rgb(102, 117, 120),
-   well = rgb(24, 33, 37),
-   search = rgb(18, 28, 32),
-   button = rgb(43, 55, 58),
-   button_border = rgb(132, 144, 142),
-   hover = rgb(58, 72, 73),
-   selected = rgb(58, 80, 86),
-   selected_border = rgb(182, 210, 217),
-   arrow = rgb(88, 102, 106),
-   filter_off = rgb(138, 150, 153),
+   text = rgb(228, 217, 177),
+   muted = rgb(151, 162, 133),
+   gold = rgb(221, 197, 115),
+   shell = rgb(24, 32, 22),
+   toolbar = rgb(44, 52, 31),
+   row = rgb(29, 43, 31),
+   row_favorite = rgb(83, 68, 34),
+   favorite_border = rgb(161, 139, 70),
+   favorite_header = rgb(67, 59, 32),
+   dialog = rgb(28, 37, 25),
+   filter_header = rgb(48, 58, 34),
+   line = rgb(55, 68, 43),
+   border = rgb(70, 83, 54),
+   well = rgb(13, 24, 16),
+   search = rgb(10, 19, 13),
+   button = rgb(42, 55, 34),
+   button_border = rgb(91, 106, 68),
+   hover = rgb(64, 79, 46),
+   selected = rgb(77, 86, 46),
+   selected_border = rgb(172, 180, 117),
+   button_tint = rgb(235, 231, 198),
+   hover_tint = rgb(255, 255, 230),
+   selected_tint = rgb(202, 211, 147),
+   arrow = rgb(83, 96, 68),
+   filter_off = rgb(138, 151, 122),
    filter_allow = rgb(143, 198, 162),
    filter_deny = rgb(213, 140, 117),
-   stock = rgb(17, 25, 30),
+   stock = rgb(10, 18, 12),
 }
 
 local categories = {
@@ -104,6 +107,12 @@ local function well(parent, x, y, width, height, color, border)
    return frame, background
 end
 
+local function shell(parent, x, y, width, height, color)
+   local frame = GUI.Frame(rect(parent, x, y, width, height), "GUIFrame", rgb(240, 232, 197))
+   panel(frame.RectTransform, 8, 8, width - 16, height - 16, color)
+   return frame
+end
+
 local function label(parent, x, y, width, height, text, color, alignment, scale)
    local block = GUI.TextBlock(
       rect(parent, x, y, width, height),
@@ -126,15 +135,16 @@ local function button(parent, x, y, width, height, text, action)
       rect(border.RectTransform, 1, 1, width - 2, height - 2),
       text,
       GUI.Alignment.Center,
-      nil,
-      palette.button
+      "GUIButtonSmallFreeScale",
+      palette.button_tint
    )
-   control.HoverColor = palette.hover
-   control.PressedColor = palette.selected
+   control.HoverColor = palette.hover_tint
+   control.PressedColor = palette.selected_tint
    control.TextColor = palette.text
    control.HoverTextColor = palette.text
    control.SelectedTextColor = palette.text
    control.TextBlock.AutoScaleHorizontal = true
+   control.TextBlock.Padding = Vector4(2, 0, 2, 0)
    control.TextBlock.ForceUpperCase = preserve_case
    control.OnClicked = function()
       if action then
@@ -165,7 +175,9 @@ local function input(parent, x, y, width, height, text, placeholder, alignment)
    box.Frame.HoverColor = Color.Transparent
    box.Frame.SelectedColor = Color.Transparent
    box.Frame.PressedColor = Color.Transparent
-   box.TextBlock.Padding = Vector4(9, 0, 9, 0)
+   box.TextBlock.Padding = alignment and Vector4(2, 0, 2, 0) or Vector4(7, 0, 7, 0)
+   box.TextBlock.TextScale = alignment and 0.85 or 0.9
+   box.TextBlock.AutoScaleHorizontal = true
    local hint
    if placeholder then
       hint = label(transform, 10, 1, width - 20, height - 2, placeholder, palette.muted)
@@ -237,35 +249,42 @@ local function condition_color(value)
    )
 end
 
-local function show_slots(parent, row, x, y, width)
+local function show_slots(parent, row, x, y, width, size)
    if #row.slots == 0 then
       return
    end
-   local slot_width = #row.slots * 50 - 6
+   local spacing = 3
+   local slot_width = #row.slots * (size + spacing) - spacing
    local target = parent
+   local scroll
    if slot_width > width then
-      local list = listbox(parent, x, y, width, 54, 6, true)
-      target = list.Content.RectTransform
+      scroll = listbox(parent, x, y, width, size + 8, spacing, true)
+      scroll.ScrollBar.RectTransform.Resize(Point(width, 6), false)
+      scroll.ResizeContentToMakeSpaceForScrollBar = true
+      target = scroll.Content.RectTransform
       x, y = 0, 0
    end
    for index, slot in ipairs(row.slots) do
-      local position = target == parent and x + (index - 1) * 50 or 0
-      local frame = well(target, position, y, 44, 44, palette.well, palette.border)
+      local position = target == parent and x + (index - 1) * (size + spacing) or 0
+      local frame = well(target, position, y, size, size, palette.well, palette.border)
       if slot then
          image(
             frame.RectTransform,
-            3,
-            3,
-            38,
-            38,
+            2,
+            2,
+            size - 4,
+            size - 4,
             slot.Prefab.InventoryIcon or slot.Sprite,
             slot.GetInventoryIconColor()
          )
       end
    end
+   if scroll then
+      scroll.UpdateDimensions()
+   end
 end
 
----Создаёт строку предмета по обычному или компактному макету.
+---Создаёт строку постоянной высоты с полосой встроенных слотов.
 ---@param view menu_view.View
 ---@param row menu_prototype.Row
 function menu_view.add_row(view, row, existing)
@@ -283,49 +302,67 @@ function menu_view.add_row(view, row, existing)
       favorite and palette.favorite_border or palette.border
    )
    local parent = frame.RectTransform
-   local size = compact and 76 or 100
+   if favorite then
+      panel(parent, 1, 3, 3, height - 6, palette.gold)
+   end
+   local size = compact and 36 or 44
    local quality_color = row.quality ~= 0 and GUI.Style.GetQualityColor(row.quality) or nil
    local icon =
-      well(parent, 9, math.floor((height - size) / 2), size, size, palette.well, quality_color or palette.border)
-   local icon_parent = icon.RectTransform
-   image(
-      icon_parent,
-      6,
-      6,
-      size - 12,
-      size - 12,
-      item.Prefab.InventoryIcon or item.Sprite,
-      item.GetInventoryIconColor()
-   )
-   local stock = "×" .. row.count
-   local stock_width = 8 * #tostring(row.count) + 14
-   panel(icon_parent, size - stock_width - 3, size - 21, stock_width, 18, palette.stock)
-   label(icon_parent, size - stock_width - 3, size - 21, stock_width, 18, stock, nil, GUI.Alignment.Center, 0.85)
-
-   local text_x = size + (compact and 19 or 21)
-   local text_width = width - text_x - 49
-   label(parent, text_x, 8, text_width, 22, row.name)
-   local condition_x = text_x
+      well(parent, 7, math.floor((height - size) / 2), size, size, palette.well, quality_color or palette.border)
    if quality_color then
-      local quality_width = math.min(126, text_width - 26)
-      label(parent, text_x, 31, quality_width, 20, quality_names[row.quality], quality_color, nil, 0.82)
-      condition_x = text_x + quality_width + 3
+      icon.ToolTip = quality_names[row.quality]
    end
-   label(parent, condition_x, 31, 43, 20, ("%d%%"):format(row.condition), condition_color(row.condition), nil, 0.85)
+   local icon_parent = icon.RectTransform
+   image(icon_parent, 3, 3, size - 6, size - 6, item.Prefab.InventoryIcon or item.Sprite, item.GetInventoryIconColor())
+   local stock = "×" .. row.count
+   local stock_width = math.min(size - 2, 7 * #tostring(row.count) + 10)
+   panel(icon_parent, size - stock_width - 1, size - 15, stock_width, 14, palette.stock)
+   label(icon_parent, size - stock_width - 1, size - 15, stock_width, 14, stock, nil, GUI.Alignment.Center, 0.72)
 
-   local star = button(parent, width - 43, 9, 34, 34, "")
+   local take_width, amount_width = compact and 56 or 62, compact and 30 or 34
+   local take_x = width - take_width - 7
+   local amount_x = take_x - amount_width - 5
+   local text_x = size + 15
+   local star_x = amount_x - 24
+   local caption = label(parent, text_x, 6, star_x - text_x - 3, 22, row.name, nil, nil, 0.9)
+   caption.ToolTip = row.name
+   local slot_size = compact and 18 or 22
+   local slots_width = slot_size * 2 + 3
+   local slots_x = amount_x - slots_width - 8
+   local meta_right = #row.slots > 0 and slots_x - 6 or amount_x - 8
+   local condition_width = compact and 31 or 35
+   local quality_width = math.min(118, meta_right - text_x - condition_width - 4)
+   local condition_x = text_x
+   if quality_color and quality_width > 12 then
+      local quality = label(parent, text_x, 32, quality_width, 20, quality_names[row.quality], quality_color, nil, 0.75)
+      quality.ToolTip = quality_names[row.quality]
+      condition_x = text_x + quality_width + 4
+   end
+   label(
+      parent,
+      condition_x,
+      32,
+      condition_width,
+      20,
+      ("%d%%"):format(row.condition),
+      condition_color(row.condition),
+      nil,
+      0.78
+   )
+
+   local star = button(parent, star_x, 6, 20, 20, "")
    star.ToolTip = "В избранное"
    image(
       star.RectTransform,
-      7,
-      7,
-      18,
-      18,
+      2,
+      2,
+      14,
+      14,
       favorite and view.icons.star or view.icons.star_outline,
       favorite and palette.gold
    )
-   local take_y = compact and height - 45 or 66
-   show_slots(parent, row, text_x, compact and 104 or 60, width - text_x - (compact and 9 or 151))
+   local take_y = math.floor((height - 28) / 2)
+   show_slots(parent, row, slots_x, 32, slots_width, slot_size)
    local function normalized_quantity(text)
       local quantity = text and text:match("^[0-9]+$") and tonumber(text) or 1
       return tostring(math.min(row.count, math.max(1, quantity)))
@@ -337,7 +374,7 @@ function menu_view.add_row(view, row, existing)
       control.border.RectTransform.Parent = parent
    else
       local quantity = normalized_quantity(view.quantities[row.key])
-      local created, _, border = input(parent, width - 141, take_y, 52, 36, quantity, nil, GUI.Alignment.Center)
+      local created, _, border = input(parent, amount_x, take_y, amount_width, 28, quantity, nil, GUI.Alignment.Center)
       amount = created
       control.amount, control.border = amount, border
       view.quantities[row.key] = quantity
@@ -377,7 +414,7 @@ function menu_view.add_row(view, row, existing)
    else
       view.failures[row.key] = nil
    end
-   button(parent, width - 81, take_y, 72, 36, "Взять", function()
+   button(parent, take_x, take_y, take_width, 28, "Взять", function()
       local current = commit_quantity()
       if view.on_take then
          view.on_take(row.key, current)
@@ -523,32 +560,31 @@ local function dialog_shell(view, kind, content_height, max_extra)
    end
    local root = view.frame.Rect
    local canvas = GUI.Canvas.Instance
-   local width = math.min(favorite and 420 or 480, canvas.Rect.Width - 24)
-   local height = math.min(content_height + 52, canvas.Rect.Height - 24)
+   local width = math.min(favorite and 360 or 400, canvas.Rect.Width - 24)
+   local height = math.min(content_height + 50, canvas.Rect.Height - 24)
    local x = math.max(12, math.min(previous and previous.X or root.X + 24, canvas.Rect.Right - width - 12))
    local y = math.max(12, math.min(previous and previous.Y or root.Y + 48, canvas.Rect.Bottom - height - 12))
-   local border_color = favorite and palette.favorite_border or palette.border
-   local frame = well(canvas, x, y, width, height, palette.dialog, border_color)
+   local frame = shell(canvas, x, y, width, height, palette.dialog)
    frame.CanBeFocused = true
    view.dialogs[kind] = frame
    view.foreground = kind
    local parent = frame.RectTransform
-   local header = panel(parent, 1, 1, width - 2, 50, favorite and palette.favorite_header or palette.filter_header)
-   panel(parent, 1, 51, width - 2, 1, favorite and palette.favorite_border or palette.border)
-   local drag = GUI.DragHandle(rect(header.RectTransform, 0, 0, width - 52, 50), parent, nil)
+   local header = panel(parent, 8, 8, width - 16, 33, favorite and palette.favorite_header or palette.filter_header)
+   panel(parent, 8, 41, width - 16, 1, favorite and palette.favorite_border or palette.border)
+   local drag = GUI.DragHandle(rect(header.RectTransform, 0, 0, width - 60, 33), parent, nil)
    drag.Color = Color.Transparent
    if favorite then
-      image(header.RectTransform, 12, 18, 13, 13, view.icons.star, palette.gold)
+      image(header.RectTransform, 6, 10, 13, 13, view.icons.star, palette.gold)
    end
    label(
       header.RectTransform,
-      favorite and 33 or 12,
+      favorite and 26 or 6,
       0,
       width - 67,
-      50,
+      33,
       favorite and "Избранное" or "Фильтры приёма"
    )
-   button(header.RectTransform, width - 44, 11, 30, 30, "×", function()
+   button(header.RectTransform, width - 46, 3, 26, 26, "×", function()
       dismiss(frame)
       view.dialogs[kind] = nil
    end)
@@ -556,25 +592,25 @@ local function dialog_shell(view, kind, content_height, max_extra)
    local content_width = width - 26
    local scroll
    local body
-   if content_height + max_extra + 52 > canvas.Rect.Height - 24 then
-      scroll = listbox(parent, 12, 52, width - 24, height - 53, 0)
+   if content_height + max_extra + 50 > canvas.Rect.Height - 24 then
+      scroll = listbox(parent, 12, 42, width - 24, height - 50, 0)
       content_width = scroll.Content.Rect.Width
       body = rect(scroll.Content.RectTransform, 0, 0, content_width, content_height)
    else
-      body = rect(parent, 13, 52, content_width, height - 53)
+      body = rect(parent, 13, 42, content_width, height - 50)
    end
    GUI.Frame(body, nil, Color.Transparent).CanBeFocused = false
 
    local function resize(extra)
-      local new_height = math.min(content_height + 52 + extra, canvas.Rect.Height - 24)
+      local new_height = math.min(content_height + 50 + extra, canvas.Rect.Height - 24)
       parent.Resize(Point(width, new_height), false)
-      parent.GetChild(0).Resize(Point(width - 2, new_height - 2), false)
+      parent.GetChild(0).Resize(Point(width - 16, new_height - 16), false)
       if scroll then
-         scroll.RectTransform.Resize(Point(width - 24, new_height - 53))
+         scroll.RectTransform.Resize(Point(width - 24, new_height - 50))
          body.Resize(Point(content_width, content_height + extra), false)
          scroll.UpdateDimensions()
       else
-         body.Resize(Point(content_width, new_height - 53), false)
+         body.Resize(Point(content_width, new_height - 50), false)
       end
       local bottom_overflow = math.max(0, frame.Rect.Bottom - canvas.Rect.Bottom + 12)
       if bottom_overflow > 0 then
@@ -616,7 +652,7 @@ local function open_dialog(view, kind, expanded)
    local function update_mode()
       for index, control in ipairs(controls) do
          local active = index == view.mode
-         control.Color = active and palette.selected or palette.button
+         control.Color = active and palette.selected_tint or palette.button_tint
          control.Parent.Color = active and palette.selected_border or palette.border
          marks[index].Sprite = active and view.icons.radio_selected or view.icons.radio
       end
@@ -715,31 +751,30 @@ end
 ---@param icons table<string, Barotrauma.Sprite>
 ---@return menu_view.View
 function menu_view.new(parent, width, icons)
-   local compact = width <= 620
-   local pad = compact and 10 or 12
-   local toolbar_height = 60
-   local search_y = toolbar_height + pad
-   local list_y = search_y + 38 + pad + 11
-   local height = math.min(list_y + 450, parent.Rect.Height - 24)
-   local frame = well(parent, 0, 0, width, height, palette.shell, palette.border)
+   local compact = width < 400
+   local pad = 10
+   local toolbar_height = 44
+   local search_y = 52
+   local list_y = 90
+   local height = math.min(408, parent.Rect.Height - 24)
+   local frame = shell(parent, 0, 0, width, height, palette.shell)
    frame.CanBeFocused = true
    local root = frame.RectTransform
-   local background = frame.RectTransform.GetChild(0)
-   panel(root, 1, 1, width - 2, toolbar_height - 1, palette.toolbar)
-   panel(root, 1, toolbar_height, width - 2, 1, palette.line)
+   panel(root, 8, 8, width - 16, toolbar_height - 8, palette.toolbar)
+   panel(root, 8, toolbar_height, width - 16, 1, palette.line)
    local view = {
       frame = frame,
       icons = icons,
       dialogs = {},
       compact = compact,
-      row_height = compact and 204 or 120,
+      row_height = 64,
       mode = 1,
       propagate = false,
       quantities = {},
       row_controls = {},
       failures = {},
    }
-   local favorites = button(root, pad + 1, pad + 1, 34, 34, "", function()
+   local favorites = button(root, pad + 1, pad + 1, 28, 28, "", function()
       if view.dialogs.favorites then
          view.foreground = "favorites"
       else
@@ -747,8 +782,8 @@ function menu_view.new(parent, width, icons)
       end
    end)
    favorites.ToolTip = "Избранное"
-   image(favorites.RectTransform, 7, 7, 18, 18, icons.star, palette.gold)
-   local filters = button(root, pad + 43, pad + 1, 52, 34, "", function()
+   image(favorites.RectTransform, 4, 4, 18, 18, icons.star, palette.gold)
+   local filters = button(root, pad + 37, pad + 1, 44, 28, "", function()
       if view.dialogs.filters then
          view.foreground = "filters"
       else
@@ -756,15 +791,15 @@ function menu_view.new(parent, width, icons)
       end
    end)
    filters.ToolTip = "Фильтры приёма"
-   image(filters.RectTransform, 4, 3, 10, 12, icons.up, palette.arrow)
-   view.down_icon = image(filters.RectTransform, 4, 17, 10, 12, icons.down, palette.arrow)
-   panel(filters.RectTransform, 16, 4, 1, 24, palette.line)
-   view.filter_icon = image(filters.RectTransform, 19, 3, 27, 27, icons.tray, palette.filter_off)
+   image(filters.RectTransform, 3, 2, 8, 10, icons.up, palette.arrow)
+   view.down_icon = image(filters.RectTransform, 3, 15, 8, 10, icons.down, palette.arrow)
+   panel(filters.RectTransform, 13, 3, 1, 20, palette.line)
+   view.filter_icon = image(filters.RectTransform, 16, 2, 22, 22, icons.tray, palette.filter_off)
 
-   view.search, view.search_hint = input(root, pad + 1, search_y, width - 2 * pad - 48, 38, "", "Поиск…")
+   view.search, view.search_hint = input(root, pad + 1, search_y, width - 2 * pad - 40, 30, "", "Поиск…")
    local categories_open = false
-   local category_height = 180
-   local category_list = panel(root, pad + 1, search_y + 50, width - 2 * pad - 2, category_height, palette.line)
+   local category_height = math.min(120, math.max(32, height - list_y - pad - 72))
+   local category_list = panel(root, pad + 1, list_y, width - 2 * pad - 2, category_height, palette.line)
    checkbox_list(
       category_list.RectTransform,
       1,
@@ -775,24 +810,21 @@ function menu_view.new(parent, width, icons)
       icons
    )
    category_list.Visible = false
-   local separator = panel(root, 1, list_y - 10, width - 2, 1, palette.line)
-   view.list = listbox(root, pad, list_y, width - 2 * pad, height - list_y - pad, 8)
+   local separator = panel(root, 8, list_y - 4, width - 16, 1, palette.line)
+   view.list = listbox(root, pad, list_y, width - 2 * pad, height - list_y - pad, 4)
    local category_button
-   category_button = button(root, width - pad - 39, search_y, 38, 38, "", function()
+   category_button = button(root, width - pad - 31, search_y, 30, 30, "", function()
       categories_open = not categories_open
       category_list.Visible = categories_open
-      local extra = categories_open and category_height + 12 or 0
-      local new_height = math.min(height + extra, parent.Rect.Height - 24)
-      root.Resize(Point(width, new_height), false)
-      background.Resize(Point(width - 2, new_height - 2), false)
-      separator.RectTransform.AbsoluteOffset = Point(1, list_y - 10 + extra)
+      local extra = categories_open and category_height + 8 or 0
+      separator.RectTransform.AbsoluteOffset = Point(8, list_y - 4 + extra)
       view.list.RectTransform.AbsoluteOffset = Point(pad, list_y + extra)
-      view.list.RectTransform.Resize(Point(width - 2 * pad, new_height - list_y - extra - pad))
+      view.list.RectTransform.Resize(Point(width - 2 * pad, math.max(1, height - list_y - extra - pad)))
       view.list.UpdateDimensions()
-      category_button.Color = categories_open and palette.selected or palette.button
+      category_button.Color = categories_open and palette.selected_tint or palette.button_tint
    end)
    category_button.ToolTip = "Категории"
-   image(category_button.RectTransform, 8, 8, 20, 20, icons.funnel)
+   image(category_button.RectTransform, 6, 6, 16, 16, icons.funnel)
    return view
 end
 

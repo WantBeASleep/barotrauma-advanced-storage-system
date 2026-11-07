@@ -12,8 +12,8 @@
 ---@field icons table<string, Barotrauma.Sprite>
 ---@field dialogs table<string, Barotrauma.GUIFrame>
 ---@field foreground string?
----@field compact boolean
----@field row_height integer
+---@field compact boolean Уменьшенные иконки и действия при ширине окна меньше 400 px.
+---@field row_height integer Постоянная высота строки: 64 px.
 ---@field mode integer
 ---@field propagate boolean
 ---@field filter_icon Barotrauma.GUIImage

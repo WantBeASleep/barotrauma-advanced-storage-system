@@ -132,7 +132,7 @@ busted.describe("Количество и отказ выдачи в меню", f
                return false
             end,
          },
-         row_height = 120,
+         row_height = 64,
          quantities = {},
          row_controls = {},
          failures = {},
