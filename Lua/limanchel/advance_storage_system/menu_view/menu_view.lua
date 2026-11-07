@@ -201,14 +201,14 @@ local function image(parent, x, y, width, height, sprite, tint)
    return icon
 end
 
-local function item_slot(parent, x, y, size, border)
+local function item_slot(parent, x, y, size, sprite, border)
    local frame = panel(parent, x, y, size, size, Color.Transparent)
    if border then
       frame.OutlineColor = border
       frame.OutlineThickness = 1
    end
    local inset = border and 1 or 0
-   image(frame.RectTransform, inset, inset, size - 2 * inset, size - 2 * inset, Inventory.SlotSpriteSmall)
+   image(frame.RectTransform, inset, inset, size - 2 * inset, size - 2 * inset, sprite)
    return frame
 end
 
@@ -260,7 +260,7 @@ local function condition_color(value)
    )
 end
 
-local function show_slots(parent, row, x, y, width, size)
+local function show_slots(parent, row, x, y, width, size, slot_sprite)
    if #row.slots == 0 then
       return
    end
@@ -277,7 +277,7 @@ local function show_slots(parent, row, x, y, width, size)
    end
    for index, slot in ipairs(row.slots) do
       local position = target == parent and x + (index - 1) * (size + spacing) or 0
-      local frame = item_slot(target, position, y, size)
+      local frame = item_slot(target, position, y, size, slot_sprite)
       if slot then
          image(
             frame.RectTransform,
@@ -318,7 +318,7 @@ function menu_view.add_row(view, row, existing)
    end
    local size = compact and 36 or 44
    local quality_color = row.quality ~= 0 and GUI.Style.GetQualityColor(row.quality) or nil
-   local icon = item_slot(parent, 7, math.floor((height - size) / 2), size, quality_color)
+   local icon = item_slot(parent, 7, math.floor((height - size) / 2), size, view.icons.slot, quality_color)
    if quality_color then
       icon.ToolTip = quality_names[row.quality]
    end
@@ -374,7 +374,7 @@ function menu_view.add_row(view, row, existing)
       favorite and palette.gold
    )
    local take_y = math.floor((height - 28) / 2)
-   show_slots(parent, row, slots_x, 28, slots_width, slot_size)
+   show_slots(parent, row, slots_x, 28, slots_width, slot_size, view.icons.slot)
    local function normalized_quantity(text)
       local quantity = text and text:match("^[0-9]+$") and tonumber(text) or 1
       return tostring(math.min(row.count, math.max(1, quantity)))
@@ -749,6 +749,9 @@ function menu_view.load_icons(path)
       { "star", "star_outline", "tray", "up", "down", "funnel", "radio", "radio_selected", "check", "checked" }
    local sizes = { 24, 24, 28, 12, 12, 24, 14, 14, 14, 14 }
    local icons = {}
+   -- У общего SlotSpriteSmall размер уменьшен игрой и смещает центр GUIImage.
+   local slot = Inventory.SlotSpriteSmall
+   icons.slot = Sprite(slot.FilePath.Value, slot.SourceRect)
    for index, name in ipairs(names) do
       local size = sizes[index]
       local padding = (32 - size) / 2

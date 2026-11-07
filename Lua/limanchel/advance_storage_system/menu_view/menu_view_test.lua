@@ -6,7 +6,8 @@ local menu_view, view, buttons, labels, images, now
 local saved = {}
 -- selene: allow(global_usage)
 local globals = _G
-local global_names = { "GUI", "LuaUserData", "Color", "Int32", "Point", "Vector4", "Timer", "Inventory" }
+local global_names =
+   { "GUI", "LuaUserData", "Color", "Int32", "Point", "Vector4", "Timer", "Inventory", "Sprite", "Rectangle" }
 
 local function row(count)
    return {
@@ -46,7 +47,23 @@ busted.describe("Количество и отказ выдачи в меню", f
       end
       saved.module = package.loaded[MODULE]
       buttons, labels, images, now = {}, {}, {}, 10
-      globals.Inventory = { SlotSpriteSmall = {} }
+      globals.Inventory = {
+         SlotSpriteSmall = {
+            size = { X = 119 * 0.575, Y = 120 * 0.575 },
+            SourceRect = { X = 10, Y = 6, Width = 119, Height = 120 },
+            FilePath = { Value = "Content/UI/InventoryUIAtlas.png" },
+         },
+      }
+      globals.Rectangle = function(x, y, width, height)
+         return { X = x, Y = y, Width = width, Height = height }
+      end
+      globals.Sprite = function(path, source_rect)
+         return {
+            FilePath = { Value = path },
+            SourceRect = source_rect,
+            size = { X = source_rect.Width, Y = source_rect.Height },
+         }
+      end
       globals.Int32 = function(value)
          return value
       end
@@ -144,7 +161,7 @@ busted.describe("Количество и отказ выдачи в меню", f
          quantities = {},
          row_controls = {},
          failures = {},
-         icons = {},
+         icons = { slot = menu_view.load_icons("тест").slot },
       }
       menu_view.add_row(view, row(12))
    end)
@@ -184,7 +201,7 @@ busted.describe("Количество и отказ выдачи в меню", f
          item_row.slots = { false, false }
          images = {}
          menu_view.add_row(view, item_row)
-         assert.same({ Inventory.SlotSpriteSmall, Inventory.SlotSpriteSmall, Inventory.SlotSpriteSmall }, images)
+         assert.same({ view.icons.slot, view.icons.slot, view.icons.slot }, images)
       end
    )
 
@@ -211,6 +228,16 @@ busted.describe("Количество и отказ выдачи в меню", f
          amount.Text = string.rep("9", 400)
          menu_view.update_quantities(view)
          assert.equals("12", amount.Text)
+      end
+   )
+
+   busted.it(
+      "центрирует фон по исходному размеру текстуры, сохраняя общий спрайт игры",
+      function()
+         assert.is_not_equal(Inventory.SlotSpriteSmall, view.icons.slot)
+         assert.same(Inventory.SlotSpriteSmall.SourceRect, view.icons.slot.SourceRect)
+         assert.same({ X = 119, Y = 120 }, view.icons.slot.size)
+         assert.same({ X = 119 * 0.575, Y = 120 * 0.575 }, Inventory.SlotSpriteSmall.size)
       end
    )
 
