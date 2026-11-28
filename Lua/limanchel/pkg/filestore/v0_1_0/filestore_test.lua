@@ -152,13 +152,13 @@ busted.describe("filestore", function()
       end)
 
       busted.it("читает вложенный файл по относительному ключу", function()
-         files["saves/ModFiles/ass/storagecfgs/cfg1.json"] = "{\"key\":\"значение\"}"
+         files["saves/ass/storagecfgs/cfg1.json"] = "{\"key\":\"значение\"}"
          local text, err = filestore.load("ass/storagecfgs/cfg1.json")
          assert.are.equal("{\"key\":\"значение\"}", text)
          assert.is_nil(err)
          assert.are.same({
-            { "Exists", "saves/ModFiles/ass/storagecfgs/cfg1.json" },
-            { "Read", "saves/ModFiles/ass/storagecfgs/cfg1.json" },
+            { "Exists", "saves/ass/storagecfgs/cfg1.json" },
+            { "Read", "saves/ass/storagecfgs/cfg1.json" },
          }, calls)
       end)
 
@@ -167,22 +167,22 @@ busted.describe("filestore", function()
          assert.is_nil(text)
          assert.is_true(goerrors.is(err, filestore.errors.not_found))
          assert.is_truthy(err:error():find("missing.txt", 1, true))
-         files["saves/ModFiles/empty.txt"] = ""
+         files["saves/empty.txt"] = ""
          assert.are.equal("", filestore.load("empty.txt"))
       end)
 
       busted.it("видит ручные изменения при следующем чтении", function()
-         files["saves/ModFiles/settings.txt"] = "раньше"
+         files["saves/settings.txt"] = "раньше"
          assert.are.equal("раньше", filestore.load("settings.txt"))
-         files["saves/ModFiles/settings.txt"] = "после правки"
+         files["saves/settings.txt"] = "после правки"
          assert.are.equal("после правки", filestore.load("settings.txt"))
       end)
 
       busted.it(
          "берёт актуальный каталог сохранений при каждом вызове",
          function()
-            files["saves/ModFiles/a"] = "первый"
-            files["other/ModFiles/a"] = "второй"
+            files["saves/a"] = "первый"
+            files["other/a"] = "второй"
             assert.are.equal("первый", filestore.load("a"))
             _G.Game.SaveFolder = "other"
             assert.are.equal("второй", filestore.load("a"))
@@ -190,9 +190,9 @@ busted.describe("filestore", function()
       )
 
       for _, case in ipairs({
-         { root = "saves/", path = "saves/ModFiles/a" },
-         { root = "saves//", path = "saves//ModFiles/a" },
-         { root = "saves\\", path = "saves\\/ModFiles/a" },
+         { root = "saves/", path = "saves/a" },
+         { root = "saves//", path = "saves//a" },
+         { root = "saves\\", path = "saves\\/a" },
       }) do
          busted.it(
             "принимает завершающий разделитель корня " .. case.root,
@@ -206,42 +206,42 @@ busted.describe("filestore", function()
 
       busted.it("сохраняет диск и вложенность Windows-корня", function()
          _G.Game.SaveFolder = "C:\\Data\\Saves\\"
-         files["C:\\Data\\Saves\\/ModFiles/a"] = "текст"
+         files["C:\\Data\\Saves\\/a"] = "текст"
          assert.are.equal("текст", filestore.load("a"))
       end)
 
       busted.it("не меняет обратный слеш в имени Linux-каталога", function()
          _G.Game.SaveFolder = "/srv/saves\\blue"
-         files["/srv/saves\\blue/ModFiles/a"] = "верный каталог"
-         files["/srv/saves/blue/ModFiles/a"] = "другой каталог"
+         files["/srv/saves\\blue/a"] = "верный каталог"
+         files["/srv/saves/blue/a"] = "другой каталог"
          assert.are.equal("верный каталог", filestore.load("a"))
       end)
 
       busted.it("сохраняет абсолютный Unix-корень", function()
          _G.Game.SaveFolder = "/"
-         files["/ModFiles/a"] = "текст"
+         files["/a"] = "текст"
          assert.are.equal("текст", filestore.load("a"))
       end)
 
       busted.it("сохраняет регистр, кириллицу и допустимые имена", function()
-         files["saves/ModFiles/Мод ©/.hidden/COM10.Auxiliary~draft.txt"] = "данные"
+         files["saves/Мод ©/.hidden/COM10.Auxiliary~draft.txt"] = "данные"
          assert.are.equal("данные", filestore.load("Мод ©/.hidden/COM10.Auxiliary~draft.txt"))
       end)
 
       busted.it(
          "не подменяет отсутствующий целевой файл временным",
          function()
-            files["saves/ModFiles/a.filestore-tmp"] = "незавершённое"
+            files["saves/a.filestore-tmp"] = "незавершённое"
             local text, err = filestore.load("a")
             assert.is_nil(text)
             assert.is_true(goerrors.is(err, filestore.errors.not_found))
-            assert.are.same({ { "Exists", "saves/ModFiles/a" } }, calls)
+            assert.are.same({ { "Exists", "saves/a" } }, calls)
          end
       )
 
       for _, operation in ipairs({ "Exists", "Read" }) do
          busted.it("возвращает ошибку при отказе " .. operation, function()
-            files["saves/ModFiles/a"] = "текст"
+            files["saves/a"] = "текст"
             failures[operation] = "диск недоступен"
             local text, err = filestore.load("a")
             assert.is_nil(text)
@@ -266,7 +266,7 @@ busted.describe("filestore", function()
       busted.it(
          "следует проверке File.Exists для каталога вместо файла",
          function()
-            directories["saves/ModFiles/a"] = true
+            directories["saves/a"] = true
             local text, err = filestore.load("a")
             assert.is_nil(text)
             assert.is_true(goerrors.is(err, filestore.errors.not_found))
@@ -293,23 +293,33 @@ busted.describe("filestore", function()
          local ok, err = filestore.save("ass/storagecfgs/cfg1.json", "Привет\r\nмир\n")
          assert.is_true(ok)
          assert.is_nil(err)
-         assert.are.equal("Привет\r\nмир\n", files["saves/ModFiles/ass/storagecfgs/cfg1.json"])
-         assert.is_true(directories["saves/ModFiles/ass/storagecfgs"])
-         assert.is_nil(files["saves/ModFiles/ass/storagecfgs/cfg1.json.filestore-tmp"])
+         assert.are.equal("Привет\r\nмир\n", files["saves/ass/storagecfgs/cfg1.json"])
+         assert.is_true(directories["saves/ass/storagecfgs"])
+         assert.is_nil(files["saves/ass/storagecfgs/cfg1.json.filestore-tmp"])
          assert.are.same({
-            { "CreateDirectory", "saves/ModFiles/ass/storagecfgs" },
-            { "Write", "saves/ModFiles/ass/storagecfgs/cfg1.json.filestore-tmp", "Привет\r\nмир\n" },
+            { "CreateDirectory", "saves/ass/storagecfgs" },
+            { "Write", "saves/ass/storagecfgs/cfg1.json.filestore-tmp", "Привет\r\nмир\n" },
             {
                "Move",
-               "saves/ModFiles/ass/storagecfgs/cfg1.json.filestore-tmp",
-               "saves/ModFiles/ass/storagecfgs/cfg1.json",
+               "saves/ass/storagecfgs/cfg1.json.filestore-tmp",
+               "saves/ass/storagecfgs/cfg1.json",
             },
          }, calls)
          assert.are.equal("Привет\r\nмир\n", filestore.load("ass/storagecfgs/cfg1.json"))
       end)
 
+      busted.it(
+         "сохраняет выбранную потребителем папку без добавления префикса",
+         function()
+            assert.is_true(filestore.save("ModFiles/medical-icons/settings.json", "настройки"))
+            assert.are.equal("настройки", files["saves/ModFiles/medical-icons/settings.json"])
+            assert.is_nil(files["saves/ModFiles/ModFiles/medical-icons/settings.json"])
+            assert.are.equal("настройки", filestore.load("ModFiles/medical-icons/settings.json"))
+         end
+      )
+
       busted.it("полностью заменяет прежний файл пустой строкой", function()
-         files["saves/ModFiles/a"] = "старое содержимое"
+         files["saves/a"] = "старое содержимое"
          assert.is_true(filestore.save("a", ""))
          assert.are.equal("", filestore.load("a"))
       end)
@@ -324,46 +334,46 @@ busted.describe("filestore", function()
          assert.is_true(filestore.save("a", "первый"))
          _G.Game.SaveFolder = "other"
          assert.is_true(filestore.save("a", "второй"))
-         assert.are.equal("первый", files["saves/ModFiles/a"])
-         assert.are.equal("второй", files["other/ModFiles/a"])
+         assert.are.equal("первый", files["saves/a"])
+         assert.are.equal("второй", files["other/a"])
       end)
 
       busted.it("сохраняет в Linux-корень с обратным слешем в имени", function()
          _G.Game.SaveFolder = "/srv/saves\\blue"
          assert.is_true(filestore.save("a", "новое"))
-         assert.are.equal("новое", files["/srv/saves\\blue/ModFiles/a"])
-         assert.is_nil(files["/srv/saves/blue/ModFiles/a"])
+         assert.are.equal("новое", files["/srv/saves\\blue/a"])
+         assert.is_nil(files["/srv/saves/blue/a"])
       end)
 
       busted.it(
          "перезаписывает аварийный остаток только своего ключа",
          function()
-            files["saves/ModFiles/a"] = "старое"
-            files["saves/ModFiles/a.filestore-tmp"] = "аварийный остаток"
-            files["saves/ModFiles/b"] = "соседний файл"
-            files["saves/ModFiles/b.filestore-tmp"] = "чужой временный"
+            files["saves/a"] = "старое"
+            files["saves/a.filestore-tmp"] = "аварийный остаток"
+            files["saves/b"] = "соседний файл"
+            files["saves/b.filestore-tmp"] = "чужой временный"
             assert.are.equal("старое", filestore.load("a"))
             assert.is_true(filestore.save("a", "новое"))
             assert.are.equal("новое", filestore.load("a"))
-            assert.is_nil(files["saves/ModFiles/a.filestore-tmp"])
-            assert.are.equal("соседний файл", files["saves/ModFiles/b"])
-            assert.are.equal("чужой временный", files["saves/ModFiles/b.filestore-tmp"])
+            assert.is_nil(files["saves/a.filestore-tmp"])
+            assert.are.equal("соседний файл", files["saves/b"])
+            assert.are.equal("чужой временный", files["saves/b.filestore-tmp"])
          end
       )
 
       for _, operation in ipairs({ "CreateDirectory", "Write", "Move" }) do
          busted.it("сохраняет прежний файл при отказе " .. operation, function()
-            files["saves/ModFiles/settings.json"] = "старое"
+            files["saves/settings.json"] = "старое"
             failures[operation] = "отказ " .. operation
             local ok, err = filestore.save("settings.json", "новое")
             assert.is_nil(ok)
             assert.is_true(goerrors.is(err, filestore.errors.write_failed))
             assert.is_truthy(err:error():find("settings.json", 1, true))
             assert.is_truthy(err:error():find("отказ " .. operation, 1, true))
-            assert.are.equal("старое", files["saves/ModFiles/settings.json"])
-            assert.is_nil(files["saves/ModFiles/settings.json.filestore-tmp"])
+            assert.are.equal("старое", files["saves/settings.json"])
+            assert.is_nil(files["saves/settings.json.filestore-tmp"])
             for _, call in ipairs(calls) do
-               assert.is_false(call[1] == "Delete" and call[2] == "saves/ModFiles/settings.json")
+               assert.is_false(call[1] == "Delete" and call[2] == "saves/settings.json")
             end
          end)
       end
@@ -373,34 +383,34 @@ busted.describe("filestore", function()
          local ok, err = filestore.save("a", "новое")
          assert.is_nil(ok)
          assert.is_true(goerrors.is(err, filestore.errors.write_failed))
-         assert.is_nil(files["saves/ModFiles/a"])
+         assert.is_nil(files["saves/a"])
       end)
 
       busted.it(
          "возвращает ошибку, если родительский путь занят файлом",
          function()
-            files["saves/ModFiles/folder"] = "обычный файл"
+            files["saves/folder"] = "обычный файл"
             local ok, err = filestore.save("folder/child/a", "новое")
             assert.is_nil(ok)
             assert.is_true(goerrors.is(err, filestore.errors.write_failed))
-            assert.are.equal("обычный файл", files["saves/ModFiles/folder"])
+            assert.are.equal("обычный файл", files["saves/folder"])
          end
       )
 
       busted.it("возвращает ошибку замены каталога файлом", function()
-         directories["saves/ModFiles/a"] = true
+         directories["saves/a"] = true
          local ok, err = filestore.save("a", "новое")
          assert.is_nil(ok)
          assert.is_true(goerrors.is(err, filestore.errors.write_failed))
-         assert.is_true(directories["saves/ModFiles/a"])
-         assert.is_nil(files["saves/ModFiles/a.filestore-tmp"])
+         assert.is_true(directories["saves/a"])
+         assert.is_nil(files["saves/a.filestore-tmp"])
       end)
 
       for _, operation in ipairs({ "Write", "Move" }) do
          busted.it(
             "сохраняет обе причины при сбое очистки после " .. operation,
             function()
-               files["saves/ModFiles/a"] = "старое"
+               files["saves/a"] = "старое"
                failures[operation] = "основной отказ"
                failures.Delete = "отказ очистки"
                local ok, err = filestore.save("a", "новое")
@@ -408,8 +418,8 @@ busted.describe("filestore", function()
                assert.is_true(goerrors.is(err, filestore.errors.write_failed))
                assert.is_truthy(err:error():find("основной отказ", 1, true))
                assert.is_truthy(err:error():find("отказ очистки", 1, true))
-               assert.are.equal("старое", files["saves/ModFiles/a"])
-               assert.is_not_nil(files["saves/ModFiles/a.filestore-tmp"])
+               assert.are.equal("старое", files["saves/a"])
+               assert.is_not_nil(files["saves/a.filestore-tmp"])
                local causes = err:unwrap()
                assert.is_true(goerrors.is(causes[1], filestore.errors.write_failed))
                assert.is_truthy(causes[2]:error():find("отказ очистки", 1, true))

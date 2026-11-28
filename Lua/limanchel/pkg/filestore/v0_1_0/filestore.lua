@@ -66,7 +66,7 @@ local function get_path(key)
    local root = Game.SaveFolder
    assert(type(root) == "string" and root ~= "", "Недоступен каталог сохранений игры")
    local separator = root:sub(-1) == "/" and "" or "/"
-   return root .. separator .. "ModFiles/" .. key
+   return root .. separator .. key
 end
 
 ---Добавляет к платформенному сбою стадию, ключ и стабильную причину.
