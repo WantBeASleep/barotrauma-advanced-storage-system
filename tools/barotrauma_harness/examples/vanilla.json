@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "profile": "vanilla-profile.json",
+  "steps": [{"command": "status"}, {"command": "screenshot"}]
+}

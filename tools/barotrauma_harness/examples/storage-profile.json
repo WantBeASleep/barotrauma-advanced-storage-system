@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "kind": "client",
+  "language": "Russian",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "luacs": {"enabled": true, "csharp": true, "sandbox": true},
+  "mods": [{"path": "../../..", "name": "advance-storage-system"}]
+}

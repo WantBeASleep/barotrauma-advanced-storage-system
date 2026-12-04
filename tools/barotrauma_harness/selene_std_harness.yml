@@ -1,0 +1,7 @@
+---
+# Глобальный тестовый контракт существует только в собственной VM стенда.
+globals:
+  BT_HARNESS:
+    any: true
+  BT_HARNESS_JOBS:
+    any: true

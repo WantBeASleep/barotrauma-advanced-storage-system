@@ -1,0 +1,7 @@
+std = "lua52+selene_std_luacs+tools/barotrauma_harness/selene_std_harness"
+
+[lints]
+undefined_variable = "deny"
+global_usage = "deny"
+unscoped_variables = "deny"
+unused_variable = "deny"

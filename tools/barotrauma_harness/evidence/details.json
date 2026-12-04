@@ -1,0 +1,1013 @@
+{
+  "protocol": {
+    "reset": {
+      "action": "reset",
+      "ready": true
+    },
+    "start": {
+      "id": "harness-native-smoke",
+      "owner": "parallel-harness-development",
+      "process": {
+        "pid": 26636,
+        "started": "2026-11-28T17:48:29.9329929Z",
+        "executable": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Barotrauma.exe",
+        "memoryMB": 1199.0
+      },
+      "ready": true,
+      "profile": {
+        "schema": 1,
+        "game": "<game>",
+        "kind": "client",
+        "language": "Russian",
+        "width": 1280,
+        "height": 720,
+        "ui_scale": 1.0,
+        "fps": 30,
+        "mods": [],
+        "core": null,
+        "settings": {},
+        "luacs": {
+          "enabled": false,
+          "csharp": true,
+          "sandbox": true,
+          "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+        },
+        "server": {
+          "port": 28100,
+          "query_port": 28101,
+          "name": "Harness private",
+          "tick_rate": 30,
+          "max_players": 4,
+          "require_authentication": false
+        }
+      },
+      "live": {
+        "session": "632a5ef88bbf4e59ac42cccba9042536",
+        "utc": "2026-11-28T17:48:43.9547924Z",
+        "kind": "client",
+        "ready": true,
+        "loading": false,
+        "screen": "MainMenuScreen",
+        "ticks": 675,
+        "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+        "luaCsState": null,
+        "language": "Russian",
+        "packages": [],
+        "workshopUpdatesBlocked": true,
+        "serverPackagesReady": true,
+        "activeRequest": null,
+        "phase": "Loaded"
+      }
+    },
+    "foreignOwnerRejected": "Стенд harness-native-smoke принадлежит другому owner: parallel-harness-development",
+    "luaUnavailable": {
+      "id": "01795888124914282300-15122eb146e54e6dab648847e288be9f",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "failed",
+      "result": "System.InvalidOperationException: LuaCs не в состоянии Running; войдите в игровой контекст.\r\n   at StartupHook.Update()",
+      "utc": "2026-11-28T17:48:44.9556327Z"
+    },
+    "initialLateRequest": {
+      "id": "01795888125993698100-5c2b6eb4035741bbad325e0a7a1204dc",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "running",
+      "result": null,
+      "utc": "2026-11-28T17:48:46.0133492Z",
+      "timedOut": true,
+      "message": "Ожидание истекло; запрос мог начаться. Читайте result по ID, не повторяйте действие автоматически."
+    },
+    "lateResult": {
+      "id": "01795888125993698100-5c2b6eb4035741bbad325e0a7a1204dc",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "succeeded",
+      "result": {
+        "dispatched": "quickstart Azimuth"
+      },
+      "utc": "2026-11-28T17:48:54.0577043Z"
+    },
+    "afterLateStatus": {
+      "id": "harness-native-smoke",
+      "owner": "parallel-harness-development",
+      "process": {
+        "pid": 26636,
+        "started": "2026-11-28T17:48:29.9329929Z",
+        "executable": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Barotrauma.exe",
+        "memoryMB": 2571.0
+      },
+      "ready": true,
+      "profile": {
+        "schema": 1,
+        "game": "<game>",
+        "kind": "client",
+        "language": "Russian",
+        "width": 1280,
+        "height": 720,
+        "ui_scale": 1.0,
+        "fps": 30,
+        "mods": [],
+        "core": null,
+        "settings": {},
+        "luacs": {
+          "enabled": false,
+          "csharp": true,
+          "sandbox": true,
+          "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+        },
+        "server": {
+          "port": 28100,
+          "query_port": 28101,
+          "name": "Harness private",
+          "tick_rate": 30,
+          "max_players": 4,
+          "require_authentication": false
+        }
+      },
+      "live": {
+        "session": "632a5ef88bbf4e59ac42cccba9042536",
+        "utc": "2026-11-28T17:48:46.0073358Z",
+        "kind": "client",
+        "ready": true,
+        "loading": false,
+        "screen": "MainMenuScreen",
+        "ticks": 792,
+        "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+        "luaCsState": null,
+        "language": "Russian",
+        "packages": [],
+        "workshopUpdatesBlocked": true,
+        "serverPackagesReady": true,
+        "activeRequest": null,
+        "phase": "Loaded"
+      }
+    },
+    "expired": {
+      "id": "01795888134533722500-3a3d52f25970427fa49541f5013a7385",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "expired",
+      "result": "Срок начала запроса истёк.",
+      "utc": "2026-11-28T17:48:54.7847190Z"
+    },
+    "oldSession": {
+      "id": "01795888134841841400-c8f94e0f7e4c470d84ebc5ca323272d6",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "abandoned",
+      "result": "Запрос принадлежит другому стенду, владельцу или запуску.",
+      "utc": "2026-11-28T17:48:54.9007194Z"
+    },
+    "fileSharingResult": {
+      "id": "01795888134947611400-c687a6b98ff44286977cbc2121e99790",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "succeeded",
+      "result": {
+        "ticks": 816
+      },
+      "utc": "2026-11-28T17:48:55.9409653Z"
+    },
+    "terminateRunning": {
+      "action": "stop",
+      "stopped": true
+    },
+    "restart": {
+      "id": "harness-native-smoke",
+      "owner": "parallel-harness-development",
+      "process": {
+        "pid": 27576,
+        "started": "2026-11-28T17:49:02.1718663Z",
+        "executable": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Barotrauma.exe",
+        "memoryMB": 1350.0
+      },
+      "ready": true,
+      "profile": {
+        "schema": 1,
+        "game": "<game>",
+        "kind": "client",
+        "language": "Russian",
+        "width": 1280,
+        "height": 720,
+        "ui_scale": 1.0,
+        "fps": 30,
+        "mods": [],
+        "core": null,
+        "settings": {},
+        "luacs": {
+          "enabled": false,
+          "csharp": true,
+          "sandbox": true,
+          "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+        },
+        "server": {
+          "port": 28100,
+          "query_port": 28101,
+          "name": "Harness private",
+          "tick_rate": 30,
+          "max_players": 4,
+          "require_authentication": false
+        }
+      },
+      "live": {
+        "session": "049a579bbc8a42079282f866df45fb75",
+        "utc": "2026-11-28T17:49:15.5593461Z",
+        "kind": "client",
+        "ready": true,
+        "loading": false,
+        "screen": "MainMenuScreen",
+        "ticks": 645,
+        "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+        "luaCsState": null,
+        "language": "Russian",
+        "packages": [],
+        "workshopUpdatesBlocked": true,
+        "serverPackagesReady": true,
+        "activeRequest": null,
+        "phase": "Loaded"
+      }
+    },
+    "interruptedResult": {
+      "id": "01795888136565877000-83433c88d49848cb9c79f758c1e140a9",
+      "session": "632a5ef88bbf4e59ac42cccba9042536",
+      "state": "abandoned",
+      "result": null,
+      "utc": "2026-11-28T17:48:56.5819483Z",
+      "mayHaveExecuted": true,
+      "previousState": "running"
+    },
+    "screenshot": {
+      "id": "01795888156753434600-bea301f5dd884222b2643e70e5fa1d1d",
+      "session": "049a579bbc8a42079282f866df45fb75",
+      "state": "succeeded",
+      "result": {
+        "path": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Ipc\\01795888156753434600-bea301f5dd884222b2643e70e5fa1d1d.png",
+        "width": 1280,
+        "height": 720,
+        "afterDrawFrames": 2
+      },
+      "utc": "2026-11-28T17:49:17.2152331Z"
+    },
+    "state": "succeeded",
+    "stop": {
+      "action": "stop",
+      "stopped": true
+    }
+  },
+  "windowsRequestSharing": {
+    "build": {
+      "built": true
+    },
+    "start": {
+      "id": "harness-native-smoke",
+      "owner": "parallel-harness-development",
+      "process": {
+        "pid": 30812,
+        "started": "2026-11-28T17:53:15.0406023Z",
+        "executable": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Barotrauma.exe",
+        "memoryMB": 1177.0
+      },
+      "ready": true,
+      "profile": {
+        "schema": 1,
+        "game": "<game>",
+        "kind": "client",
+        "language": "Russian",
+        "width": 1280,
+        "height": 720,
+        "ui_scale": 1.0,
+        "fps": 30,
+        "mods": [],
+        "core": null,
+        "settings": {},
+        "luacs": {
+          "enabled": false,
+          "csharp": true,
+          "sandbox": true,
+          "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+        },
+        "server": {
+          "port": 28100,
+          "query_port": 28101,
+          "name": "Harness private",
+          "tick_rate": 30,
+          "max_players": 4,
+          "require_authentication": false
+        }
+      },
+      "live": {
+        "session": "92db3101fae445c88e235ba6008b7368",
+        "utc": "2026-11-28T17:53:29.9845726Z",
+        "kind": "client",
+        "ready": true,
+        "loading": false,
+        "screen": "MainMenuScreen",
+        "ticks": 598,
+        "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-native-smoke\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+        "luaCsState": null,
+        "language": "Russian",
+        "packages": [],
+        "workshopUpdatesBlocked": true,
+        "serverPackagesReady": true,
+        "activeRequest": null,
+        "phase": "Loaded"
+      }
+    },
+    "claimHeld": {
+      "id": "01795888410149449100-33da9b0a71e345e9ac8ae7ee5411011e",
+      "session": "92db3101fae445c88e235ba6008b7368",
+      "state": "queued"
+    },
+    "claim": {
+      "id": "01795888410149449100-33da9b0a71e345e9ac8ae7ee5411011e",
+      "session": "92db3101fae445c88e235ba6008b7368",
+      "state": "succeeded",
+      "result": {
+        "ticks": 724
+      },
+      "utc": "2026-11-28T17:53:33.5408061Z"
+    },
+    "expireWhileHeldHeld": {
+      "id": "01795888413581050200-9c13590947924d078f04b0ac8ded4b2d",
+      "session": "92db3101fae445c88e235ba6008b7368",
+      "state": "queued"
+    },
+    "expireWhileHeld": {
+      "id": "01795888413581050200-9c13590947924d078f04b0ac8ded4b2d",
+      "session": "92db3101fae445c88e235ba6008b7368",
+      "state": "expired",
+      "result": "Срок начала запроса истёк.",
+      "utc": "2026-11-28T17:53:36.9272987Z"
+    },
+    "state": "succeeded",
+    "stop": {
+      "action": "stop",
+      "stopped": true
+    }
+  },
+  "servers": [
+    {
+      "index": 0,
+      "build": {
+        "built": true
+      },
+      "status": {
+        "id": "harness-server-0",
+        "owner": "parallel-harness-development",
+        "process": {
+          "pid": 26008,
+          "started": "2026-11-28T17:51:52.8715380Z",
+          "executable": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\DedicatedServer.exe",
+          "memoryMB": 434.0
+        },
+        "ready": true,
+        "profile": {
+          "schema": 1,
+          "game": "<game>",
+          "kind": "server",
+          "language": "Russian",
+          "width": 1280,
+          "height": 720,
+          "ui_scale": 1.0,
+          "fps": 30,
+          "mods": [
+            {
+              "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234",
+              "name": "luacs",
+              "enabled": true
+            }
+          ],
+          "core": null,
+          "settings": {},
+          "luacs": {
+            "enabled": true,
+            "csharp": true,
+            "sandbox": true,
+            "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+          },
+          "server": {
+            "port": 28110,
+            "query_port": 28111,
+            "name": "Harness private",
+            "tick_rate": 30,
+            "max_players": 4,
+            "require_authentication": false
+          }
+        },
+        "live": {
+          "session": "31711fa87d514f1b854a7ae664b3bd52",
+          "utc": "2026-11-28T17:52:04.8538123Z",
+          "kind": "server",
+          "ready": true,
+          "loading": false,
+          "screen": "NetLobbyScreen",
+          "ticks": 184,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": "Running",
+          "language": "Russian",
+          "packages": [
+            {
+              "name": "LuaCsForBarotrauma",
+              "path": "LocalMods/luacs/filelist.xml"
+            }
+          ],
+          "workshopUpdatesBlocked": false,
+          "serverPackagesReady": true,
+          "activeRequest": null,
+          "phase": "Running",
+          "csRunPolicy": "Enabled",
+          "isCsEnabled": true,
+          "sandbox": true,
+          "saveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        }
+      },
+      "live": {
+        "id": "01795888325551370500-e9093fbbe034485d8a6f126564dc2ea9",
+        "session": "31711fa87d514f1b854a7ae664b3bd52",
+        "state": "succeeded",
+        "result": {
+          "session": "31711fa87d514f1b854a7ae664b3bd52",
+          "utc": "2026-11-28T17:52:05.5680247Z",
+          "kind": "server",
+          "ready": true,
+          "loading": false,
+          "screen": "NetLobbyScreen",
+          "ticks": 227,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": "Running",
+          "language": "Russian",
+          "packages": [
+            {
+              "name": "LuaCsForBarotrauma",
+              "path": "LocalMods/luacs/filelist.xml"
+            }
+          ],
+          "workshopUpdatesBlocked": false,
+          "serverPackagesReady": true,
+          "activeRequest": "01795888325551370500-e9093fbbe034485d8a6f126564dc2ea9",
+          "phase": "Running",
+          "csRunPolicy": "Enabled",
+          "isCsEnabled": true,
+          "sandbox": true,
+          "saveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        },
+        "utc": "2026-11-28T17:52:05.5683290Z"
+      },
+      "lua": {
+        "id": "01795888326395306300-7b1bdf0678ce4d4dbf0642a4a7d2432d",
+        "session": "31711fa87d514f1b854a7ae664b3bd52",
+        "state": "succeeded",
+        "result": {
+          "server": true,
+          "folder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        },
+        "utc": "2026-11-28T17:52:06.4535139Z"
+      },
+      "negativeLua": {
+        "id": "01795888327175902100-074e7179394c452b9b6b0bdf92648e74",
+        "session": "31711fa87d514f1b854a7ae664b3bd52",
+        "state": "failed",
+        "result": "LocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.source.lua:(1,6-42): expected assertion failure\r\nstack traceback:\r\n\tLocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.source.lua:(1,6-42): in main chunk\n\t[clr]: in function 'DoFile'\n\tLocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:(66,3-113): in function '<LocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:65>'\n\t[clr]: in function 'xpcall'\n\tLocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:(65,0-67,21): in main chunk\n\t[clr]: in function 'DoFile'\n\tchunk_12:(1,6-96): in main chunk\n\r\nstack traceback:\r\n\tLocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:(66,3-113): in function '<LocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:65>'\n\t[clr]: in function 'xpcall'\n\tLocalMods/harness-probes/Lua/01795888327175902100-074e7179394c452b9b6b0bdf92648e74.lua:(65,0-67,21): in main chunk\n\t[clr]: in function 'DoFile'\n\tchunk_12:(1,6-96): in main chunk\n",
+        "utc": "2026-11-28T17:52:07.2317120Z"
+      },
+      "deferredLua": {
+        "id": "01795888328005218100-ca683163eb3347b6949d5fe23858eede",
+        "session": "31711fa87d514f1b854a7ae664b3bd52",
+        "state": "succeeded",
+        "result": {
+          "next_frame": true,
+          "folder": "<game>\\Temp\\barotrauma-harness\\harness-server-0\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        },
+        "utc": "2026-11-28T17:52:08.0441130Z"
+      },
+      "stop": {
+        "action": "stop",
+        "stopped": true
+      }
+    },
+    {
+      "index": 1,
+      "build": {
+        "built": true
+      },
+      "status": {
+        "id": "harness-server-1",
+        "owner": "parallel-harness-development",
+        "process": {
+          "pid": 6752,
+          "started": "2026-11-28T17:51:45.6843799Z",
+          "executable": "<game>\\Temp\\barotrauma-harness\\harness-server-1\\DedicatedServer.exe",
+          "memoryMB": 304.0
+        },
+        "ready": true,
+        "profile": {
+          "schema": 1,
+          "game": "<game>",
+          "kind": "server",
+          "language": "Russian",
+          "width": 1280,
+          "height": 720,
+          "ui_scale": 1.0,
+          "fps": 30,
+          "mods": [],
+          "core": null,
+          "settings": {},
+          "luacs": {
+            "enabled": false,
+            "csharp": true,
+            "sandbox": true,
+            "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+          },
+          "server": {
+            "port": 28120,
+            "query_port": 28121,
+            "name": "Harness private",
+            "tick_rate": 30,
+            "max_players": 4,
+            "require_authentication": false
+          }
+        },
+        "live": {
+          "session": "06b602a917ac49b788b1ba451d742843",
+          "utc": "2026-11-28T17:51:53.2914919Z",
+          "kind": "server",
+          "ready": true,
+          "loading": false,
+          "screen": "NetLobbyScreen",
+          "ticks": 62,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-1\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": null,
+          "language": "Russian",
+          "packages": [],
+          "workshopUpdatesBlocked": false,
+          "serverPackagesReady": true,
+          "activeRequest": null,
+          "phase": "Loaded"
+        }
+      },
+      "live": {
+        "id": "01795888325607659000-87f5df141fae422689f0b83f60cc76d2",
+        "session": "06b602a917ac49b788b1ba451d742843",
+        "state": "succeeded",
+        "result": {
+          "session": "06b602a917ac49b788b1ba451d742843",
+          "utc": "2026-11-28T17:52:05.6271167Z",
+          "kind": "server",
+          "ready": true,
+          "loading": false,
+          "screen": "NetLobbyScreen",
+          "ticks": 802,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\harness-server-1\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": null,
+          "language": "Russian",
+          "packages": [],
+          "workshopUpdatesBlocked": false,
+          "serverPackagesReady": true,
+          "activeRequest": "01795888325607659000-87f5df141fae422689f0b83f60cc76d2",
+          "phase": "Loaded"
+        },
+        "utc": "2026-11-28T17:52:05.6273077Z"
+      },
+      "stop": {
+        "action": "stop",
+        "stopped": true
+      }
+    }
+  ],
+  "lifecycle": {
+    "starts": [
+      {
+        "id": "mi-four-reviewed-v01",
+        "owner": "parallel-harness-development",
+        "process": {
+          "pid": 14236,
+          "started": "2026-11-28T17:52:20.6656092Z",
+          "executable": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v01\\Barotrauma.exe",
+          "memoryMB": 1424.0
+        },
+        "ready": true,
+        "profile": {
+          "schema": 1,
+          "game": "<game>",
+          "kind": "client",
+          "language": "Russian",
+          "width": 1280,
+          "height": 720,
+          "ui_scale": 1.0,
+          "fps": 30,
+          "mods": [
+            {
+              "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234",
+              "name": "luacs",
+              "enabled": true
+            },
+            {
+              "path": "<game>\\LocalMods\\barotrauma-medical-icons-worktrees\\parallel-harness",
+              "name": "medical-icons",
+              "enabled": true
+            }
+          ],
+          "core": null,
+          "settings": {},
+          "luacs": {
+            "enabled": true,
+            "csharp": true,
+            "sandbox": true,
+            "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+          },
+          "server": {
+            "port": 28100,
+            "query_port": 28101,
+            "name": "Harness private",
+            "tick_rate": 30,
+            "max_players": 4,
+            "require_authentication": false
+          }
+        },
+        "live": {
+          "session": "aec0252d66d94745b6109b9093c9155f",
+          "utc": "2026-11-28T17:52:46.7708954Z",
+          "kind": "client",
+          "ready": true,
+          "loading": false,
+          "screen": "MainMenuScreen",
+          "ticks": 491,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v01\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": "LoadedNoExec",
+          "language": "Russian",
+          "packages": [
+            {
+              "name": "LuaCsForBarotrauma",
+              "path": "LocalMods/luacs/filelist.xml"
+            },
+            {
+              "name": "DEV-QoL - Medical Icons",
+              "path": "LocalMods/medical-icons/filelist.xml"
+            }
+          ],
+          "workshopUpdatesBlocked": true,
+          "serverPackagesReady": true,
+          "activeRequest": null,
+          "phase": "Loaded",
+          "csRunPolicy": "Enabled",
+          "isCsEnabled": true,
+          "sandbox": true,
+          "saveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v01\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        }
+      },
+      {
+        "id": "mi-four-reviewed-v02",
+        "owner": "parallel-harness-development",
+        "process": {
+          "pid": 28048,
+          "started": "2026-11-28T17:52:20.6092335Z",
+          "executable": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v02\\Barotrauma.exe",
+          "memoryMB": 1495.0
+        },
+        "ready": true,
+        "profile": {
+          "schema": 1,
+          "game": "<game>",
+          "kind": "client",
+          "language": "Russian",
+          "width": 1920,
+          "height": 1080,
+          "ui_scale": 1.0,
+          "fps": 30,
+          "mods": [
+            {
+              "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234",
+              "name": "luacs",
+              "enabled": true
+            },
+            {
+              "path": "<game>\\LocalMods\\barotrauma-medical-icons-worktrees\\parallel-harness",
+              "name": "medical-icons",
+              "enabled": true
+            }
+          ],
+          "core": null,
+          "settings": {},
+          "luacs": {
+            "enabled": true,
+            "csharp": true,
+            "sandbox": true,
+            "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+          },
+          "server": {
+            "port": 28100,
+            "query_port": 28101,
+            "name": "Harness private",
+            "tick_rate": 30,
+            "max_players": 4,
+            "require_authentication": false
+          }
+        },
+        "live": {
+          "session": "f3f778bade82443c92bc472ca6695f32",
+          "utc": "2026-11-28T17:52:50.1516136Z",
+          "kind": "client",
+          "ready": true,
+          "loading": false,
+          "screen": "MainMenuScreen",
+          "ticks": 512,
+          "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v02\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+          "luaCsState": "LoadedNoExec",
+          "language": "Russian",
+          "packages": [
+            {
+              "name": "LuaCsForBarotrauma",
+              "path": "LocalMods/luacs/filelist.xml"
+            },
+            {
+              "name": "DEV-QoL - Medical Icons",
+              "path": "LocalMods/medical-icons/filelist.xml"
+            }
+          ],
+          "workshopUpdatesBlocked": true,
+          "serverPackagesReady": true,
+          "activeRequest": null,
+          "phase": "Loaded",
+          "csRunPolicy": "Enabled",
+          "isCsEnabled": true,
+          "sandbox": true,
+          "saveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v02\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+        }
+      }
+    ],
+    "firstStopped": {
+      "action": "stop",
+      "stopped": true
+    },
+    "otherStillResponds": {
+      "id": "01795888388076005600-838c1c32e89143fea8765d3d51745b5a",
+      "session": "f3f778bade82443c92bc472ca6695f32",
+      "state": "succeeded",
+      "result": {
+        "session": "f3f778bade82443c92bc472ca6695f32",
+        "utc": "2026-11-28T17:53:08.0874291Z",
+        "kind": "client",
+        "ready": true,
+        "loading": false,
+        "screen": "MainMenuScreen",
+        "ticks": 1098,
+        "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v02\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+        "luaCsState": "LoadedNoExec",
+        "language": "Russian",
+        "packages": [
+          {
+            "name": "LuaCsForBarotrauma",
+            "path": "LocalMods/luacs/filelist.xml"
+          },
+          {
+            "name": "DEV-QoL - Medical Icons",
+            "path": "LocalMods/medical-icons/filelist.xml"
+          }
+        ],
+        "workshopUpdatesBlocked": true,
+        "serverPackagesReady": true,
+        "activeRequest": "01795888388076005600-838c1c32e89143fea8765d3d51745b5a",
+        "phase": "Loaded",
+        "csRunPolicy": "Enabled",
+        "isCsEnabled": true,
+        "sandbox": true,
+        "saveFolder": "<game>\\Temp\\barotrauma-harness\\mi-four-reviewed-v02\\Profile\\Daedalic Entertainment GmbH\\Barotrauma"
+      },
+      "utc": "2026-11-28T17:53:08.0877408Z"
+    },
+    "secondStopped": {
+      "action": "stop",
+      "stopped": true
+    },
+    "sync": {
+      "action": "sync",
+      "ready": true
+    },
+    "state": "succeeded"
+  },
+  "portableRun": {
+    "schema": 1,
+    "owner": "parallel-harness-development",
+    "startedAt": 1795888077.2993858,
+    "artifacts": "<game>\\Temp\\barotrauma-harness\\.runs\\portable-empty-acceptance",
+    "variants": [
+      {
+        "instance": "portable-empty-acceptance-v01",
+        "state": "succeeded",
+        "profile": {
+          "schema": 1,
+          "game": "<game>",
+          "kind": "client",
+          "language": "English",
+          "width": 1280,
+          "height": 720,
+          "ui_scale": 1.0,
+          "fps": 30,
+          "mods": [
+            {
+              "path": "<game>\\LocalMods\\barotrauma-medical-icons-worktrees\\parallel-harness\\.superpowers\\sdd\\2026-11-28-parallel-harness\\portable-project\\empty-mod",
+              "name": "portable-empty",
+              "enabled": true
+            }
+          ],
+          "core": null,
+          "settings": {},
+          "luacs": {
+            "enabled": false,
+            "csharp": true,
+            "sandbox": true,
+            "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+          },
+          "server": {
+            "port": 28100,
+            "query_port": 28101,
+            "name": "Harness private",
+            "tick_rate": 30,
+            "max_players": 4,
+            "require_authentication": false
+          }
+        },
+        "steps": [
+          {
+            "step": {
+              "command": "status"
+            },
+            "startedAt": 1795888127.8208058,
+            "finishedAt": 1795888128.2761497,
+            "result": {
+              "id": "portable-empty-acceptance-v01",
+              "owner": "parallel-harness-development",
+              "process": {
+                "pid": 28728,
+                "started": "2026-11-28T17:48:33.0342298Z",
+                "executable": "<game>\\Temp\\barotrauma-harness\\portable-empty-acceptance-v01\\Barotrauma.exe",
+                "memoryMB": 1150.0
+              },
+              "ready": true,
+              "profile": {
+                "schema": 1,
+                "game": "<game>",
+                "kind": "client",
+                "language": "English",
+                "width": 1280,
+                "height": 720,
+                "ui_scale": 1.0,
+                "fps": 30,
+                "mods": [
+                  {
+                    "path": "<game>\\LocalMods\\barotrauma-medical-icons-worktrees\\parallel-harness\\.superpowers\\sdd\\2026-11-28-parallel-harness\\portable-project\\empty-mod",
+                    "name": "portable-empty",
+                    "enabled": true
+                  }
+                ],
+                "core": null,
+                "settings": {},
+                "luacs": {
+                  "enabled": false,
+                  "csharp": true,
+                  "sandbox": true,
+                  "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+                },
+                "server": {
+                  "port": 28100,
+                  "query_port": 28101,
+                  "name": "Harness private",
+                  "tick_rate": 30,
+                  "max_players": 4,
+                  "require_authentication": false
+                }
+              },
+              "live": {
+                "session": "6a7eecf2ba6746b4b99945274e9ff969",
+                "utc": "2026-11-28T17:48:48.2036281Z",
+                "kind": "client",
+                "ready": true,
+                "loading": false,
+                "screen": "MainMenuScreen",
+                "ticks": 734,
+                "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\portable-empty-acceptance-v01\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+                "luaCsState": null,
+                "language": "English",
+                "packages": [
+                  {
+                    "name": "Harness Portable Empty",
+                    "path": "LocalMods/portable-empty/filelist.xml"
+                  }
+                ],
+                "workshopUpdatesBlocked": true,
+                "serverPackagesReady": true,
+                "activeRequest": null,
+                "phase": "Loaded"
+              }
+            }
+          },
+          {
+            "step": {
+              "command": "screenshot"
+            },
+            "startedAt": 1795888128.2761533,
+            "finishedAt": 1795888129.759866,
+            "result": {
+              "id": "01795888129250200600-b8b63178285c4fcd8db1f502a547bf5f",
+              "session": "6a7eecf2ba6746b4b99945274e9ff969",
+              "state": "succeeded",
+              "result": {
+                "path": "<game>\\Temp\\barotrauma-harness\\portable-empty-acceptance-v01\\Ipc\\01795888129250200600-b8b63178285c4fcd8db1f502a547bf5f.png",
+                "width": 1280,
+                "height": 720,
+                "afterDrawFrames": 2
+              },
+              "utc": "2026-11-28T17:48:49.7402152Z"
+            },
+            "artifact": "<game>\\Temp\\barotrauma-harness\\.runs\\portable-empty-acceptance\\v01\\Ipc\\01795888129250200600-b8b63178285c4fcd8db1f502a547bf5f.png"
+          }
+        ],
+        "startedAt": 1795888077.304788,
+        "startup": {
+          "id": "portable-empty-acceptance-v01",
+          "owner": "parallel-harness-development",
+          "process": {
+            "pid": 28728,
+            "started": "2026-11-28T17:48:33.0342298Z",
+            "executable": "<game>\\Temp\\barotrauma-harness\\portable-empty-acceptance-v01\\Barotrauma.exe",
+            "memoryMB": 1151.0
+          },
+          "ready": true,
+          "profile": {
+            "schema": 1,
+            "game": "<game>",
+            "kind": "client",
+            "language": "English",
+            "width": 1280,
+            "height": 720,
+            "ui_scale": 1.0,
+            "fps": 30,
+            "mods": [
+              {
+                "path": "<game>\\LocalMods\\barotrauma-medical-icons-worktrees\\parallel-harness\\.superpowers\\sdd\\2026-11-28-parallel-harness\\portable-project\\empty-mod",
+                "name": "portable-empty",
+                "enabled": true
+              }
+            ],
+            "core": null,
+            "settings": {},
+            "luacs": {
+              "enabled": false,
+              "csharp": true,
+              "sandbox": true,
+              "path": "D:\\SteamLibrary\\steamapps\\workshop\\content\\602960\\2559634234"
+            },
+            "server": {
+              "port": 28100,
+              "query_port": 28101,
+              "name": "Harness private",
+              "tick_rate": 30,
+              "max_players": 4,
+              "require_authentication": false
+            }
+          },
+          "live": {
+            "session": "6a7eecf2ba6746b4b99945274e9ff969",
+            "utc": "2026-11-28T17:48:47.6779233Z",
+            "kind": "client",
+            "ready": true,
+            "loading": false,
+            "screen": "MainMenuScreen",
+            "ticks": 704,
+            "defaultSaveFolder": "<game>\\Temp\\barotrauma-harness\\portable-empty-acceptance-v01\\Profile\\Daedalic Entertainment GmbH\\Barotrauma",
+            "luaCsState": null,
+            "language": "English",
+            "packages": [
+              {
+                "name": "Harness Portable Empty",
+                "path": "LocalMods/portable-empty/filelist.xml"
+              }
+            ],
+            "workshopUpdatesBlocked": true,
+            "serverPackagesReady": true,
+            "activeRequest": null,
+            "phase": "Loaded"
+          }
+        },
+        "readyAt": 1795888127.8207908,
+        "finishedAt": 1795888133.5840995
+      }
+    ],
+    "finishedAt": 1795888133.585043,
+    "state": "succeeded"
+  },
+  "help": {
+    "commands": [
+      "doctor",
+      "list",
+      "create",
+      "start",
+      "status",
+      "request",
+      "result",
+      "sync",
+      "stop",
+      "reset",
+      "destroy",
+      "recover",
+      "run"
+    ],
+    "cwd": "outside-project",
+    "state": "succeeded"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "kind": "client",
+  "language": "English",
+  "width": 1280,
+  "height": 720,
+  "luacs": {"enabled": false},
+  "mods": []
+}

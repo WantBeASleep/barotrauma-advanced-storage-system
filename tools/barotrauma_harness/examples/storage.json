@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "profile": "storage-profile.json",
+  "matrix": {
+    "language": ["Russian", "English"],
+    "resolution": [[1280, 720], [1920, 1080]]
+  },
+  "parallelism": 4,
+  "timeout": 180,
+  "steps": [
+    {"command": "console", "value": "quickstart Azimuth"},
+    {"command": "wait", "field": "screen", "equals": "GameScreen"},
+    {"command": "wait", "field": "luaCsState", "equals": "Running"},
+    {"command": "barrier", "label": "Все клиенты в игровом мире"},
+    {"command": "lua-file", "file": "storage-check.lua"},
+    {"command": "wait-frames", "value": "15"},
+    {"command": "screenshot", "label": "Игровой мир с Advance Storage System"},
+    {"command": "barrier", "label": "Все кадры сохранены"}
+  ]
+}

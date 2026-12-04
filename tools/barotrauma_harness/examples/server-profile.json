@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "kind": "server",
+  "language": "English",
+  "luacs": {"enabled": false},
+  "mods": [],
+  "server": {"port": 28100, "query_port": 28101, "name": "Harness private"}
+}
