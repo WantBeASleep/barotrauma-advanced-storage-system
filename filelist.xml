@@ -1,5 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<contentpackage name="ass-project" modversion="0.0.1" corepackage="False" steamworkshopid="3835496803" gameversion="1.13.5.0">
+<contentpackage name="ass-project" modversion="0.0.1" corepackage="False" steamworkshopid="3835496803" gameversion="1.15.34.1">
+  <Dependency identifier="luacs" names="LuaCsForBarotrauma" ids="2559634234" isoptional="false" />
   <Item file="%ModDir%/assets/portable_case/items.xml" />
   <Text file="%ModDir%/assets/portable_case/russian.xml" />
   <Text file="%ModDir%/assets/portable_case/english.xml" />

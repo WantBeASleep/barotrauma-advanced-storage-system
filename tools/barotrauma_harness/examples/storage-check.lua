@@ -7,6 +7,14 @@ local storage_take = require("limanchel.advance_storage_system.storage_take.stor
 local menu_prototype = require("limanchel.advance_storage_system.menu_prototype.menu_prototype")
 local names = {}
 local found_mod = false
+-- require возвращает модуль и после ошибки его start: проверяем также ошибки autorun.
+for message in console.Messages do
+   local text = tostring(message.Text)
+   assert(
+      not (text:find("advance_storage_system", 1, true) and text:find(".lua:", 1, true)),
+      "Ошибка выполнения мода: " .. text
+   )
+end
 for package in packages.EnabledPackages.Regular do
    names[#names + 1] = tostring(package.Name)
    if tostring(package.Name) == "ass-project" then

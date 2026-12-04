@@ -55,6 +55,8 @@ python -B tools/barotrauma_harness/harness.py destroy --id my-ass --owner my-cha
 
 В первом меню LuaCs обычно `LoadedNoExec`: autorun ещё не исполнялся. После quickstart/входа в игру дождитесь `screen=GameScreen`, `luaCsState=Running`. Vanilla без LuaCs поддерживает статус, консоль и PNG, но Lua недоступен.
 
+Для проверки кейса после quickstart отправьте последовательно консольные команды `enablecheats`, `spawnitem ass_portable_case inventory` и `spawnitem steel inventory`, затем выполните `request ... lua-file tools/barotrauma_harness/examples/storage-behavior.lua`. Проверка помещает сталь в кейс, выдаёт её через `storage_take.take` и выбирает шкаф. После `wait-frames 15` выполните `storage-check.lua` и сделайте GPU-снимок: ошибки запуска проверяются отдельно от появления и вёрстки меню. Сценарий не проверяет физическое перетаскивание, кнопку «Взять» и сетевую выдачу.
+
 После правки мода: `stop` → `sync` → `start`. `sync` заменяет только выбранные копии пакетов и обновляет их хеши; требует остановленного процесса. `reset` заново материализует чистый профиль и ресурсы, сохраняя старые IPC/логи. Оба поддерживают `--dry-run`. Для новой конфигурации создайте новый стенд с новым профилем.
 
 `sync` сначала собирает и проверяет временные копии; исчезнувший worktree или ошибка копирования не удаляют последний рабочий снимок. При ошибке замены выполняется откат.

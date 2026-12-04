@@ -284,6 +284,7 @@ local function patch_case_slots()
       "Barotrauma.Character",
       "System.Boolean",
       "System.Boolean",
+      "System.Boolean",
    }, function(inventory, args)
       if args["user"] == Character.Controlled and portable_case.is_case(inventory.GetItemAt(args["index"])) then
          for _, item in ipairs(Inventory.DraggingItems) do
