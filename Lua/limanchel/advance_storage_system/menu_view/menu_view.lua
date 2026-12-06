@@ -1,5 +1,6 @@
 local menu_view = {}
 local preserve_case = LuaUserData.CreateEnumTable("Barotrauma.ForceUpperCase").No
+local item_category = LuaUserData.CreateEnumTable("Barotrauma.MapEntityCategory")
 
 local function rgb(red, green, blue)
    return Color(Int32(red), Int32(green), Int32(blue), Int32(255))
@@ -58,8 +59,6 @@ local picker_examples = {
    "fuelrod",
    "exosuit",
 }
-local favorite_examples = {}
-local favorite_by_id = {}
 local quality_names = {
    [-1] = "Плохое качество",
    [1] = "Хорошее качество",
@@ -241,11 +240,56 @@ local function checkbox(parent, x, y, width, height, name, icons, selected, on_c
    end
 end
 
-local function checkbox_list(parent, x, y, width, height, choices, icons)
-   well(parent, x, y, width, height, palette.row, palette.line)
-   local list = listbox(parent, x + 6, y + 5, width - 12, height - 10, 2)
+---Подключает фильтр строк по игровой маске категорий.
+---@param view menu_view.View
+---@param parent Barotrauma.RectTransform
+---@param width integer
+---@param height integer
+local function display_category_filter(view, parent, width, height)
+   well(parent, 1, 1, width, height, palette.row, palette.line)
+   local list = listbox(parent, 7, 6, width - 12, height - 10, 2)
+   local active = {}
+   local choices = {}
+   for name, category in pairs(item_category) do
+      if category > 0 and bit32.band(category, category - 1) == 0 then
+         choices[#choices + 1] = name
+      end
+   end
+   table.sort(choices)
    for _, name in ipairs(choices) do
-      checkbox(list.Content.RectTransform, 0, 0, list.Content.Rect.Width, 32, name, icons, false)
+      local category = item_category[name]
+      local caption = tostring(TextManager.Get("mapentitycategory." .. name:lower()))
+      if caption == "" then
+         caption = name
+      end
+      checkbox(
+         list.Content.RectTransform,
+         0,
+         0,
+         list.Content.Rect.Width,
+         32,
+         caption,
+         view.icons,
+         false,
+         function(selected)
+            active[category] = selected or nil
+            if view.on_categories_changed then
+               view.on_categories_changed()
+            end
+         end
+      )
+   end
+   view.matches_categories = function(prefab)
+      if next(active) == nil then
+         return true
+      end
+      local mask = prefab.Category
+      for category in pairs(active) do
+         if math.floor(mask / category) % 2 == 1 then
+            return true
+         end
+      end
+      return false
    end
 end
 
@@ -302,7 +346,7 @@ function menu_view.add_row(view, row, existing)
    local list, compact = view.list, view.compact
    local width, height = list.Content.Rect.Width, view.row_height
    local item = row.item
-   local favorite = favorite_by_id[tostring(item.Prefab.Identifier)]
+   local favorite = row.favorite
    local frame, background = well(
       list.Content.RectTransform,
       0,
@@ -362,8 +406,13 @@ function menu_view.add_row(view, row, existing)
       )
    end
 
-   local star = button(parent, star_x, 6, 20, 20, "")
-   star.ToolTip = "В избранное"
+   local identifier = tostring(item.Prefab.Identifier)
+   local star = button(parent, star_x, 6, 20, 20, "", function()
+      if view.set_favorite then
+         view.set_favorite(identifier, not view.is_favorite(identifier))
+      end
+   end)
+   star.ToolTip = favorite and "Удалить из избранного" or "В избранное"
    image(
       star.RectTransform,
       2,
@@ -487,7 +536,7 @@ local function dismiss(frame)
    frame.RectTransform.Parent = nil
 end
 
-local function entry(parent, width, y, text, prefab, height, remove)
+local function entry(parent, width, y, text, prefab, height, removable, remove)
    local frame = panel(parent, 0, y, width, height, palette.well)
    local transform = frame.RectTransform
    if prefab then
@@ -502,14 +551,14 @@ local function entry(parent, width, y, text, prefab, height, remove)
       )
    end
    label(transform, prefab and 50 or 8, 0, width - (prefab and 92 or 50), height, text)
-   if remove then
-      button(transform, width - 38, math.floor((height - 30) / 2), 30, 30, "×")
+   if removable then
+      button(transform, width - 38, math.floor((height - 30) / 2), 30, 30, "×", remove)
    end
    return frame
 end
 
-local function option(parent, width, height, text, prefab, selected)
-   local control = button(parent, 0, 0, width, height, "")
+local function option(parent, width, height, text, prefab, selected, select)
+   local control = button(parent, 0, 0, width, height, "", select)
    local transform = control.RectTransform
    if prefab then
       image(transform, 7, 6, 32, 32, prefab.InventoryIcon or prefab.Sprite, prefab.InventoryIconColor)
@@ -523,23 +572,72 @@ local function option(parent, width, height, text, prefab, selected)
    end
 end
 
-local function picker(parent, width, y, favorite, resize)
+---Приводит латинские и русские заглавные буквы к нижнему регистру.
+---@param text string
+---@return string
+function menu_view.fold_name(text)
+   return (
+      text:lower():gsub("Ё", "ё"):gsub("\208([\144-\175])", function(letter)
+         local code = letter:byte()
+         if code <= 159 then
+            return string.char(208, code + 32)
+         end
+         return string.char(209, code - 32)
+      end)
+   )
+end
+
+---Собирает каталог установленных типов, включая отсутствующие в хранилище.
+---@return table<string, Barotrauma.ItemPrefab>
+local function item_catalog()
+   local catalog = {}
+   for prefab in ItemPrefab.Prefabs do
+      catalog[tostring(prefab.Identifier)] = prefab
+   end
+   return catalog
+end
+
+local function picker(parent, width, y, resize, view, catalog)
    label(parent, 0, y, width, 20, "Поиск по всем типам предметов", palette.muted, nil, 0.85)
    local search, hint = input(parent, 0, y + 24, width, 38, "", "Название предмета")
    local prompt =
       label(parent, 0, y + 69, width, 22, "Введите название предмета", palette.muted, nil, 0.85)
    local list = listbox(parent, 0, y + 69, width, 148, 4)
    list.Visible = false
-   search.OnTextChangedDelegate = function(_, text)
+   local candidates = {}
+   if catalog then
+      for identifier, prefab in pairs(catalog) do
+         candidates[#candidates + 1] = {
+            identifier = identifier,
+            prefab = prefab,
+            name = tostring(prefab.Name),
+         }
+      end
+      table.sort(candidates, function(left, right)
+         if left.name == right.name then
+            return left.identifier < right.identifier
+         end
+         return left.name < right.name
+      end)
+   else
+      for _, identifier in ipairs(picker_examples) do
+         local prefab = ItemPrefab.GetItemPrefab(identifier)
+         candidates[#candidates + 1] = { identifier = identifier, prefab = prefab, name = tostring(prefab.Name) }
+      end
+   end
+   for _, candidate in ipairs(candidates) do
+      candidate.search_name = menu_view.fold_name(candidate.name)
+   end
+
+   local function update(text, scroll)
       hint.Visible = text == ""
-      local query = text:match("^%s*(.-)%s*$"):lower()
+      local query = menu_view.fold_name(text:match("^%s*(.-)%s*$"))
       list.ClearChildren()
       local matches = {}
       if query ~= "" then
-         for _, identifier in ipairs(picker_examples) do
-            local prefab = ItemPrefab.GetItemPrefab(identifier)
-            if tostring(prefab.Name):lower():find(query, 1, true) then
-               matches[#matches + 1] = { identifier = identifier, prefab = prefab }
+         for _, candidate in ipairs(candidates) do
+            if candidate.search_name:find(query, 1, true) then
+               matches[#matches + 1] = candidate
             end
          end
       end
@@ -550,16 +648,32 @@ local function picker(parent, width, y, favorite, resize)
       list.Visible = count > 0
       resize(count > 0 and math.min(148, count * 48) - 22 or 0)
       list.RectTransform.Resize(Point(width, math.max(44, math.min(148, count * 48))))
-      list.UpdateDimensions()
       for _, match in ipairs(matches) do
-         local identifier, prefab = match.identifier, match.prefab
-         local selected = favorite and favorite_by_id[identifier] or not favorite and identifier == "plasmacutter"
-         local name = tostring(prefab.Name)
-         local caption = selected and name .. (favorite and " ★" or " ✓") or name
-         option(list.Content.RectTransform, list.Content.Rect.Width, 44, caption, prefab, selected)
+         local identifier = match.identifier
+         local selected, select
+         if view then
+            selected = view.is_favorite(identifier)
+            if not selected then
+               select = function()
+                  view.set_favorite(identifier, true)
+               end
+            end
+         else
+            selected = identifier == "plasmacutter"
+         end
+         local caption = selected and match.name .. (view and " ★" or " ✓") or match.name
+         option(list.Content.RectTransform, list.Content.Rect.Width, 44, caption, match.prefab, selected, select)
       end
-      list.BarScroll = 0
+      list.UpdateDimensions()
+      list.BarScroll = scroll
+   end
+
+   search.OnTextChangedDelegate = function(_, text)
+      update(text, 0)
       return true
+   end
+   return function()
+      update(search.Text, list.BarScroll)
    end
 end
 
@@ -575,7 +689,10 @@ local function dialog_shell(view, kind, content_height, max_extra)
    local width = math.min(favorite and 360 or 400, canvas.Rect.Width - 24)
    local height = math.min(content_height + 50, canvas.Rect.Height - 24)
    local x = math.max(12, math.min(previous and previous.X or root.X + 24, canvas.Rect.Right - width - 12))
-   local y = math.max(12, math.min(previous and previous.Y or root.Y + 48, canvas.Rect.Bottom - height - 12))
+   local required_height = favorite and previous and math.min(height, 100) or height
+   local y = math.max(12, math.min(previous and previous.Y or root.Y + 48, canvas.Rect.Bottom - required_height - 12))
+   local available_height = canvas.Rect.Bottom - y - 12
+   height = math.min(height, available_height)
    local frame = shell(canvas, x, y, width, height, palette.dialog)
    frame.CanBeFocused = true
    view.dialogs[kind] = frame
@@ -599,12 +716,16 @@ local function dialog_shell(view, kind, content_height, max_extra)
    button(header.RectTransform, width - 46, 3, 26, 26, "×", function()
       dismiss(frame)
       view.dialogs[kind] = nil
+      if favorite then
+         view.update_favorites = nil
+      end
    end)
 
    local content_width = width - 26
    local scroll
    local body
-   if content_height + max_extra + 50 > canvas.Rect.Height - 24 then
+   local max_height = favorite and available_height or canvas.Rect.Height - 24
+   if content_height + max_extra + 50 > max_height then
       scroll = listbox(parent, 12, 42, width - 24, height - 50, 0)
       content_width = scroll.Content.Rect.Width
       body = rect(scroll.Content.RectTransform, 0, 0, content_width, content_height)
@@ -614,7 +735,8 @@ local function dialog_shell(view, kind, content_height, max_extra)
    GUI.Frame(body, nil, Color.Transparent).CanBeFocused = false
 
    local function resize(extra)
-      local new_height = math.min(content_height + 50 + extra, canvas.Rect.Height - 24)
+      local room = favorite and scroll and canvas.Rect.Bottom - frame.Rect.Y - 12 or canvas.Rect.Height - 24
+      local new_height = math.min(content_height + 50 + extra, math.max(100, room))
       parent.Resize(Point(width, new_height), false)
       parent.GetChild(0).Resize(Point(width - 16, new_height - 16), false)
       if scroll then
@@ -643,18 +765,33 @@ local function open_dialog(view, kind, expanded)
    local max_extra = (favorite and expanded or expanded == "item") and 126 or 0
    local body, content_width, resize = dialog_shell(view, kind, content_height, max_extra)
    if favorite then
-      local examples = well(body, 0, 13, content_width, 176, palette.line, palette.border)
-      for index, identifier in ipairs(favorite_examples) do
-         local prefab = ItemPrefab.GetItemPrefab(identifier)
-         entry(examples.RectTransform, content_width - 2, 1 + (index - 1) * 58, tostring(prefab.Name), prefab, 57, true)
-      end
+      local catalog = item_catalog()
+      local list = listbox(body, 0, 13, content_width, 176, 1)
       button(body, 0, 201, 99, 34, "Добавить", function()
          open_dialog(view, kind, not expanded)
       end)
+      local update_picker
       if expanded then
          panel(body, 0, 247, content_width, 1, palette.line)
-         picker(body, content_width, 253, true, resize)
+         update_picker = picker(body, content_width, 253, resize, view, catalog)
       end
+      view.update_favorites = function()
+         local scroll = list.BarScroll
+         list.ClearChildren()
+         for _, identifier in ipairs(view.list_favorites()) do
+            local prefab = catalog[identifier]
+            local name = prefab and tostring(prefab.Name) or identifier
+            entry(list.Content.RectTransform, list.Content.Rect.Width, 0, name, prefab, 57, true, function()
+               view.set_favorite(identifier, false)
+            end)
+         end
+         list.UpdateDimensions()
+         list.BarScroll = scroll
+         if update_picker then
+            update_picker()
+         end
+      end
+      menu_view.refresh_favorites(view)
       return
    end
 
@@ -737,7 +874,15 @@ local function open_dialog(view, kind, expanded)
    end)
    if expanded == "item" then
       panel(body, 0, item_y + 139, content_width, 1, palette.line)
-      picker(body, content_width, item_y + 146, false, resize)
+      picker(body, content_width, item_y + 146, resize)
+   end
+end
+
+---Обновляет открытое окно избранного, сохраняя положение, запрос и фокус.
+---@param view menu_view.View
+function menu_view.refresh_favorites(view)
+   if view.update_favorites then
+      view.update_favorites()
    end
 end
 
@@ -792,7 +937,7 @@ function menu_view.new(parent, width, icons)
    local favorites = button(root, pad + 1, pad + 1, 28, 28, "", function()
       if view.dialogs.favorites then
          view.foreground = "favorites"
-      else
+      elseif view.list_favorites then
          open_dialog(view, "favorites")
       end
    end)
@@ -815,15 +960,7 @@ function menu_view.new(parent, width, icons)
    local categories_open = false
    local category_height = math.min(120, math.max(32, height - list_y - pad - 72))
    local category_list = panel(root, pad + 1, list_y, width - 2 * pad - 2, category_height, palette.line)
-   checkbox_list(
-      category_list.RectTransform,
-      1,
-      1,
-      category_list.Rect.Width - 2,
-      category_height - 2,
-      categories,
-      icons
-   )
+   display_category_filter(view, category_list.RectTransform, category_list.Rect.Width - 2, category_height - 2)
    category_list.Visible = false
    local separator = panel(root, 8, list_y - 4, width - 16, 1, palette.line)
    view.list = listbox(root, pad, list_y, width - 2 * pad, height - list_y - pad, 4)
@@ -853,6 +990,7 @@ end
 
 ---@param view menu_view.View
 function menu_view.close(view)
+   view.update_favorites = nil
    for _, frame in pairs(view.dialogs) do
       dismiss(frame)
    end

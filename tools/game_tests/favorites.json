@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "profile": "storage-profile.json",
+  "matrix": {
+    "language": ["Russian"],
+    "resolution": [[1280, 720]]
+  },
+  "timeout": 180,
+  "steps": [
+    {"command": "console", "value": "quickstart Azimuth"},
+    {"command": "wait", "field": "screen", "equals": "GameScreen"},
+    {"command": "wait", "field": "luaCsState", "equals": "Running"},
+    {"command": "lua-file", "file": "storage-check.lua"},
+    {"command": "console", "value": "enablecheats"},
+    {"command": "console", "value": "spawnitem aluminium inventory"},
+    {"command": "console", "value": "spawnitem steel inventory"},
+    {"command": "console", "value": "spawnitem steel inventory"},
+    {"command": "console", "value": "spawnitem ass_portable_case inventory"},
+    {"command": "wait-frames", "value": "30"},
+    {"command": "lua-file", "file": "favorites-behavior.lua", "timeout": 25},
+    {"command": "screenshot", "label": "Избранное в настоящем игровом меню"}
+  ]
+}

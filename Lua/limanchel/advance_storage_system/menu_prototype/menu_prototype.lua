@@ -1,4 +1,5 @@
 local menu_prototype = {}
+local favorites = require("limanchel.advance_storage_system.favorites.favorites")
 local menu_view = require("limanchel.advance_storage_system.menu_view.menu_view")
 local portable_case = require("limanchel.advance_storage_system.portable_case.portable_case")
 local storage_take = require("limanchel.advance_storage_system.storage_take.storage_take")
@@ -19,8 +20,9 @@ end
 ---В шкафу разворачивает вложенные хранилища. В кейсе показывает прямое содержимое.
 ---@param inventory Barotrauma.ItemInventory
 ---@param direct boolean
+---@param is_favorite fun(identifier: string): boolean
 ---@return menu_prototype.Row[]
-local function collect_rows(inventory, direct)
+local function collect_rows(inventory, direct, is_favorite)
    local rows, by_key = {}, {}
 
    storage_take.visit_items(inventory, direct, function(item, _, mobile_storage)
@@ -51,6 +53,8 @@ local function collect_rows(inventory, direct)
             key = key,
             item = item,
             name = item.Name,
+            sort_name = menu_view.fold_name(item.Name),
+            favorite = is_favorite(tostring(item.Prefab.Identifier)),
             count = 1,
             condition = condition,
             quality = item.Quality,
@@ -62,23 +66,26 @@ local function collect_rows(inventory, direct)
       end
    end)
    table.sort(rows, function(left, right)
-      local left_name, right_name = left.name:lower(), right.name:lower()
-      if left_name == right_name then
+      if left.favorite ~= right.favorite then
+         return left.favorite
+      end
+      if left.sort_name == right.sort_name then
          return left.key < right.key
       end
-      return left_name < right_name
+      return left.sort_name < right.sort_name
    end)
    return rows
 end
 
 ---@param rows menu_prototype.Row[]
 ---@param query string
+---@param matches_categories fun(prefab: Barotrauma.ItemPrefab): boolean
 ---@return menu_prototype.Row[]
-local function matching_rows(rows, query)
+local function matching_rows(rows, query, matches_categories)
    local matches = {}
-   query = query:match("^%s*(.-)%s*$"):lower()
+   query = menu_view.fold_name(query:match("^%s*(.-)%s*$"))
    for _, row in ipairs(rows) do
-      if row.name:lower():find(query, 1, true) then
+      if row.sort_name:find(query, 1, true) and matches_categories(row.item.Prefab) then
          matches[#matches + 1] = row
       end
    end
@@ -126,6 +133,7 @@ local function has_changed(previous, rows)
       local old = previous[index]
       if
          row.key ~= old.key
+         or row.favorite ~= old.favorite
          or row.count ~= old.count
          or row.condition ~= old.condition
          or row.name ~= old.name
@@ -144,7 +152,8 @@ end
 ---@param menu_id integer
 ---@param case_item Barotrauma.Item?
 ---@param side string?
-local function open(inventory, icons, anchor, menu_id, case_item, side)
+---@param preferences menu_prototype.Preferences
+local function open(inventory, icons, anchor, menu_id, case_item, side, preferences)
    local canvas = GUI.Canvas.Instance
    local slots = anchor()
    local gap = 8
@@ -160,6 +169,9 @@ local function open(inventory, icons, anchor, menu_id, case_item, side)
    end
    local width = math.min(460, math.max(280, space))
    local view = menu_view.new(canvas, width, icons)
+   view.is_favorite = preferences.is_favorite
+   view.list_favorites = preferences.list_favorites
+   view.set_favorite = preferences.set_favorite
    local parent = view.frame.RectTransform
    local visible_rows, rows = {}, {}
    local refresh_at = 0
@@ -170,12 +182,35 @@ local function open(inventory, icons, anchor, menu_id, case_item, side)
       end
       refresh_at = 0
    end
+   local function show_matches(query, reset)
+      local matches = matching_rows(rows, query, view.matches_categories)
+      if reset or has_changed(visible_rows, matches) then
+         render(view, visible_rows, matches, reset)
+         visible_rows = matches
+      end
+   end
    view.search.OnTextChangedDelegate = function(_, query)
       view.search_hint.Visible = query == ""
-      local matches = matching_rows(rows, query)
-      render(view, visible_rows, matches, true)
-      visible_rows = matches
+      show_matches(query, true)
       return true
+   end
+   view.on_categories_changed = function()
+      show_matches(view.search.Text, true)
+   end
+
+   local function refresh()
+      rows = collect_rows(inventory, case_item ~= nil, preferences.is_favorite)
+      local present = {}
+      for _, row in ipairs(rows) do
+         present[row.key] = true
+      end
+      for key in pairs(view.quantities) do
+         if not present[key] then
+            view.quantities[key] = nil
+            view.failures[key] = nil
+         end
+      end
+      show_matches(view.search.Text, false)
    end
 
    local function update(draw)
@@ -195,22 +230,7 @@ local function open(inventory, icons, anchor, menu_id, case_item, side)
       local now = Timer.GetTime()
       if now >= refresh_at then
          refresh_at = now + REFRESH_INTERVAL
-         rows = collect_rows(inventory, case_item ~= nil)
-         local present = {}
-         for _, row in ipairs(rows) do
-            present[row.key] = true
-         end
-         for key in pairs(view.quantities) do
-            if not present[key] then
-               view.quantities[key] = nil
-               view.failures[key] = nil
-            end
-         end
-         local matches = matching_rows(rows, view.search.Text)
-         if has_changed(visible_rows, matches) then
-            render(view, visible_rows, matches, false)
-            visible_rows = matches
-         end
+         refresh()
       end
       menu_view.update_quantities(view)
       if draw then
@@ -236,6 +256,10 @@ local function open(inventory, icons, anchor, menu_id, case_item, side)
 
    return {
       id = menu_id,
+      refresh_favorites = function()
+         refresh()
+         menu_view.refresh_favorites(view)
+      end,
       flash_row = function(key)
          menu_view.flash_row(view, key)
          refresh_at = 0
@@ -361,10 +385,53 @@ function menu_prototype.start(mod_path)
    local icons = menu_view.load_icons(mod_path)
    local cabinet, cabinet_menu, active_case
    local next_menu_id = 0
+   local model
+   local function refresh_open_menus()
+      if cabinet_menu then
+         cabinet_menu.refresh_favorites()
+      end
+      if active_case then
+         active_case.menu.refresh_favorites()
+      end
+   end
+
+   local function load_favorites()
+      local err
+      model, err = favorites.open()
+      if err then
+         print("[Advance Storage System] " .. err:error())
+      else
+         refresh_open_menus()
+      end
+   end
+   local preferences = {}
+   function preferences.is_favorite(id)
+      return model ~= nil and model:is_favorite(id)
+   end
+   function preferences.list_favorites()
+      return model and model:list() or {}
+   end
+   function preferences.set_favorite(id, enabled)
+      if not model then
+         load_favorites()
+         if not model then
+            return
+         end
+      end
+      local ok, err = model:set_favorite(id, enabled)
+      if not ok then
+         print("[Advance Storage System] " .. err:error())
+         return
+      end
+      refresh_open_menus()
+   end
 
    local function open_menu(inventory, anchor, case_item, side)
+      if not model then
+         load_favorites()
+      end
       next_menu_id = next_menu_id + 1
-      return open(inventory, icons, anchor, next_menu_id, case_item, side)
+      return open(inventory, icons, anchor, next_menu_id, case_item, side, preferences)
    end
 
    storage_take.receive_blocked(function(menu_id, key)

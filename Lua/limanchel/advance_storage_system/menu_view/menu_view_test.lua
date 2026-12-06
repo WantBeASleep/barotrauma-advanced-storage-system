@@ -241,6 +241,42 @@ busted.describe("Количество и отказ выдачи в меню", f
       end
    )
 
+   busted.it(
+      "находит русские и латинские названия без учёта регистра",
+      function()
+         assert.equals("ёмкость аз щука tank", menu_view.fold_name("ЁМКОСТЬ АЗ ЩУКА TANK"))
+      end
+   )
+
+   busted.it(
+      "передаёт переключение звезды по идентификатору типа",
+      function()
+         local enabled = false
+         view.is_favorite = function(identifier)
+            assert.equals("iron", identifier)
+            return enabled
+         end
+         view.set_favorite = function(identifier, value)
+            assert.equals("iron", identifier)
+            enabled = value
+         end
+
+         local item_row = row(12)
+         menu_view.replace_rows(view, { item_row })
+         local star = buttons[#buttons - 1]
+         assert.equals("В избранное", star.ToolTip)
+         star.OnClicked()
+         assert.is_true(enabled)
+
+         item_row.favorite = true
+         menu_view.replace_rows(view, { item_row })
+         star = buttons[#buttons - 1]
+         assert.equals("Удалить из избранного", star.ToolTip)
+         star.OnClicked()
+         assert.is_false(enabled)
+      end
+   )
+
    busted.it("заменяет пустой ввод и ноль единицей", function()
       local amount = view.row_controls["iron:0:full"].amount
       amount.Text = ""

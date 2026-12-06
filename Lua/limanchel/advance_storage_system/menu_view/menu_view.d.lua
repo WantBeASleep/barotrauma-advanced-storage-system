@@ -9,6 +9,12 @@
 ---@field row_controls table<string, {amount: Barotrauma.GUITextBox, commit: fun(): integer, background: Barotrauma.GUIFrame, border: Barotrauma.GUIFrame}>
 ---@field failures table<string, number>
 ---@field on_take (fun(key: string, quantity: integer))?
+---@field is_favorite (fun(identifier: string): boolean)?
+---@field list_favorites (fun(): string[])?
+---@field set_favorite (fun(identifier: string, enabled: boolean))?
+---@field update_favorites (fun())?
+---@field on_categories_changed (fun())?
+---@field matches_categories fun(prefab: Barotrauma.ItemPrefab): boolean
 ---@field icons table<string, Barotrauma.Sprite>
 ---@field dialogs table<string, Barotrauma.GUIFrame>
 ---@field foreground string?
@@ -20,6 +26,8 @@
 ---@field down_icon Barotrauma.GUIImage
 
 ---@class menu_view.Module
+---@field fold_name fun(text: string): string Приводит латинские и русские заглавные буквы к нижнему регистру.
+---@field refresh_favorites fun(view: menu_view.View) Обновляет открытое окно личного избранного.
 ---@field load_icons fun(path: string): table<string, Barotrauma.Sprite> Загружает пиктограммы.
 ---@field new fun(parent: Barotrauma.RectTransform, width: integer, icons: table<string, Barotrauma.Sprite>): menu_view.View Создаёт интерфейс.
 ---@field add_row fun(view: menu_view.View, row: menu_prototype.Row, existing: table?) Добавляет строку предмета.
