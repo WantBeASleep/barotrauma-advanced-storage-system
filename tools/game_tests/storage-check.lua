@@ -17,11 +17,11 @@ for message in console.Messages do
 end
 for package in packages.EnabledPackages.Regular do
    names[#names + 1] = tostring(package.Name)
-   if tostring(package.Name) == "ass-project" then
+   if tostring(package.Name) == "DEV-ass-project" then
       found_mod = true
    end
 end
-assert(#names == 2 and found_mod, "Ожидались только LuaCs и ass-project")
+assert(#names == 2 and found_mod, "Ожидались только LuaCs и DEV-ass-project")
 assert(
    type(portable_case.is_case) == "function",
    "Модуль переносного кейса не загружен"
