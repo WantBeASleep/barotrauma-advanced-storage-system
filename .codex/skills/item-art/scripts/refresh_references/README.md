@@ -2,12 +2,12 @@
 
 `refresh_references.py` копирует выбранные атласы из установленной Barotrauma и строит карту их использования предметами. Нужен Python 3.10+; сторонних зависимостей нет. Читает только файлы игры, не меняет их.
 
-Из этой папки:
+Из этой папки. Для явного пути подставь каталог установленной Barotrauma вместо `<корень игры>`.
 
 ```powershell
 python refresh_references.py --dry-run
 python refresh_references.py
-python refresh_references.py --game-root 'D:\Games\Barotrauma' --output '../../references' --dry-run
+python refresh_references.py --game-root '<корень игры>' --output '../../references' --dry-run
 ```
 
 | Параметр | Действие |

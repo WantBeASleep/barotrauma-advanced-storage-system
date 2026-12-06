@@ -1,55 +1,36 @@
-# Команды проверок
+# Инструменты разработки
+
+Выполняй команды в PowerShell из корня мода. В VS Code открой рабочую область из `.vscode/` и установи рекомендованный Lua Language Server. Рабочая область использует Lua 5.2 и клиентские аннотации LuaCs. Для обновления аннотаций профили генератора `config_client.jsonc` и `config_server.jsonc` рассчитаны на запуск из `.vscode/luacs-annotations/` в моде под `LocalMods`.
 
 ## Тесты
 
-Тесты запускай через Busted в WSL под Lua 5.2. В дистрибутиве WSL должны быть доступны команды `busted` и `lua5.2`.
-
-Из PowerShell в корне репозитория:
+В WSL установи Busted и Lua 5.2. Команда запускает все `*_test.lua` из каталога `Lua` и подключает модули по тем же путям, что и код мода.
 
 ```powershell
-wsl --exec busted --lua=lua5.2 --pattern='_test%.lua$' --lpath='./Lua/?.lua;./Lua/?/init.lua' Lua
+wsl --exec env 'LUA_PATH=./Lua/?.lua;./Lua/?/init.lua;;' lua5.2 /usr/bin/busted --pattern='_test%.lua$' Lua
 ```
-
-Команда рекурсивно ищет `*_test.lua` в `Lua` согласно [правилу размещения](structure.md#тесты-lua). Параметр `--pattern` заменяет стандартный шаблон Busted `_spec`, а `--lpath` задаёт пути поиска модулей. Параметры описаны в [документации Busted](https://lunarmodules.github.io/busted/#usage).
 
 ## Проверки в игре
 
-Для запуска изолированных клиентов и dedicated server используй [barotrauma_harness](../../tools/barotrauma_harness/README.md) и skill [barotrauma-testing](../../.codex/skills/barotrauma-testing/SKILL.md). Основной профиль игры не меняется; стенды и результаты находятся в `Temp/barotrauma-harness` установленной игры.
-
-**Пример:** проверка загрузки мода в матрице Russian/English × 1280×720/1920×1080:
+[Barotrauma harness](../../tools/barotrauma_harness/README.md) создаёт изолированную копию игры. [Скилл barotrauma-testing](../../.codex/skills/barotrauma-testing/SKILL.md) описывает запуск и чтение результатов. Для проверки загрузки текущего мода передай его каталог. Дополнительные пакеты Workshop можно указать через `--workshop`.
 
 ```powershell
 python -B tools/barotrauma_harness/harness.py doctor
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-check-01 --dry-run
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-check-01
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat --dry-run
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat
 ```
 
-Задавай собственный `owner` и новый `id` для каждого прогона. Проверки самой тулзы:
+Стенд сохраняет отчёт в `Temp/barotrauma-harness/.runs/<id>/report.json` в каталоге игры. Для проверки самого инструмента запусти:
 
 ```powershell
-python -B -m unittest discover -s tools/barotrauma_harness -p 'test_*.py' -v
+python -B -m unittest discover -s tools/barotrauma_harness -p 'test_*.py'
 ```
 
 ## Форматирование и линт
 
-Форматирование:
-
-```powershell
-python tools/luafmt/luafmt.py
-```
-
-Проверка форматирования без изменения файлов:
-
 ```powershell
 python tools/luafmt/luafmt.py --check
-```
-
-Линт:
-
-```powershell
 python tools/lualint/lualint.py
 ```
 
-Параметры запуска и требования — в README [luafmt](../../tools/luafmt/README.md) и [lualint](../../tools/lualint/README.md).
-
-Selene использует `lua52` и единый `selene_std_luacs.yml` для клиента и сервера.
+Для записи форматирования убери `--check`. [StyLua](../../tools/luafmt/README.md) и [Selene](../../tools/lualint/README.md) запускаются из `bin/`. Selene использует `lua52` и общие определения клиентского и серверного API из `selene_std_luacs.yml`.

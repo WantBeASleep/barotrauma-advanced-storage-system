@@ -79,7 +79,7 @@ describe("Создание logger", function()
       { name = "верхний регистр уровня", field = "level", value = "INFO" },
       { name = "число вместо уровня", field = "level", value = 1 },
       { name = "false вместо уровня", field = "level", value = false },
-      { name = "строку вместо массива", field = "prefixes", value = "ASS" },
+      { name = "строку вместо массива", field = "prefixes", value = "MOD" },
       { name = "false вместо массива", field = "prefixes", value = false },
       { name = "нефункциональный write", field = "write", value = true },
       { name = "пустой префикс", field = "prefixes", value = { "" } },
@@ -120,11 +120,11 @@ describe("Создание logger", function()
 
    it("копирует префиксы и сохраняет порог с функцией вывода", function()
       local lines = {}
-      local prefixes = { "ASS" }
+      local prefixes = { "MOD" }
       local write = collect_lines(lines)
       local options = { level = "warning", prefixes = prefixes, write = write }
       local log = logger.new(options)
-      assert.are.equal("ASS", prefixes[1])
+      assert.are.equal("MOD", prefixes[1])
       assert.are.equal(1, #prefixes)
       assert.are.equal("warning", options.level)
       assert.is_true(rawequal(prefixes, options.prefixes))
@@ -139,7 +139,7 @@ describe("Создание logger", function()
       end
       assert.is_nil(log:info("скрыто"))
       assert.is_nil(log:warning("текст"))
-      assert.are.same({ "[ASS][WARNING] текст" }, lines)
+      assert.are.same({ "[MOD][WARNING] текст" }, lines)
    end)
 end)
 
@@ -156,7 +156,7 @@ describe("Цвета уровней logger", function()
          local records = {}
          local log = logger.new({
             level = "trace",
-            prefixes = { "ASS" },
+            prefixes = { "MOD" },
             write = function(...)
                assert.are.equal(2, select("#", ...))
                local line, color = ...
@@ -165,7 +165,7 @@ describe("Цвета уровней logger", function()
          })
          assert.is_nil(log[case.level](log, "текст", { count = 42 }))
          assert.are.equal(1, #records)
-         assert.are.equal("[ASS][" .. case.label .. "] текст {count = 42}", records[1].line)
+         assert.are.equal("[MOD][" .. case.label .. "] текст {count = 42}", records[1].line)
          assert.is_true(rawequal(case.color, records[1].color))
       end)
    end
@@ -173,7 +173,7 @@ describe("Цвета уровней logger", function()
    it(
       "не вызывает цветную функцию вывода для подавленного уровня",
       function()
-         local log, lines = new_log("error", { "ASS" })
+         local log, lines = new_log("error", { "MOD" })
          log:warning("скрыто", { count = 42 })
          assert.are.same({}, lines)
       end
@@ -255,9 +255,9 @@ end)
 
 describe("Сообщения logger", function()
    it("выводит цепочку префиксов перед уровнем", function()
-      local log, lines = new_log("info", { "ASS", "storage" })
+      local log, lines = new_log("info", { "MOD", "storage" })
       assert.is_nil(log:info("текст"))
-      assert.are.same({ "[ASS][storage][INFO] текст" }, lines)
+      assert.are.same({ "[MOD][storage][INFO] текст" }, lines)
    end)
 
    it("сохраняет пустое сообщение", function()
@@ -305,10 +305,10 @@ describe("Именованные поля logger", function()
    end)
 
    it("сортирует именованные поля", function()
-      local log, lines = new_log("info", { "ASS", "storage", "filters" })
+      local log, lines = new_log("info", { "MOD", "storage", "filters" })
       log:info("Предмет отклонён", { reason = "blacklist", item_id = 42 })
       assert.are.same({
-         "[ASS][storage][filters][INFO] Предмет отклонён {item_id = 42; reason = blacklist}",
+         "[MOD][storage][filters][INFO] Предмет отклонён {item_id = 42; reason = blacklist}",
       }, lines)
    end)
 
@@ -481,7 +481,7 @@ describe("Производные логгеры", function()
    it(
       "добавляет несколько префиксов без изменения родителя и соседей",
       function()
-         local log, lines = new_log("warning", { "ASS" })
+         local log, lines = new_log("warning", { "MOD" })
          local child = log:with_prefix("storage", "filters")
          local sibling = log:with_prefix("menu")
          local grandchild = child:with_prefix("filters")
@@ -490,10 +490,10 @@ describe("Производные логгеры", function()
          grandchild:warning("текст")
          log:warning("текст")
          assert.are.same({
-            "[ASS][storage][filters][WARNING] текст",
-            "[ASS][menu][WARNING] текст",
-            "[ASS][storage][filters][filters][WARNING] текст",
-            "[ASS][WARNING] текст",
+            "[MOD][storage][filters][WARNING] текст",
+            "[MOD][menu][WARNING] текст",
+            "[MOD][storage][filters][filters][WARNING] текст",
+            "[MOD][WARNING] текст",
          }, lines)
          assert.is_false(rawequal(log, child))
          assert.is_false(rawequal(child, sibling))
@@ -519,13 +519,13 @@ describe("Производные логгеры", function()
    end)
 
    it("создаёт независимые экземпляры при повторном new", function()
-      local first, first_lines = new_log("info", { "ASS" })
+      local first, first_lines = new_log("info", { "MOD" })
       local second, second_lines = new_log("error", { "other" })
       assert.is_false(rawequal(first, second))
       first:with_prefix("storage"):info("текст")
       second:info("скрыто")
       second:error("сбой")
-      assert.are.same({ "[ASS][storage][INFO] текст" }, first_lines)
+      assert.are.same({ "[MOD][storage][INFO] текст" }, first_lines)
       assert.are.same({ "[other][ERROR] сбой" }, second_lines)
    end)
 
@@ -569,12 +569,12 @@ describe("Производные логгеры", function()
    }
    for _, case in ipairs(invalid_prefixes) do
       it("отклоняет " .. case.name .. " без изменения родителя", function()
-         local log, lines = new_log("info", { "ASS" })
+         local log, lines = new_log("info", { "MOD" })
          assert_contract_error(function()
             case.call(log)
          end)
          log:info("текст")
-         assert.are.same({ "[ASS][INFO] текст" }, lines)
+         assert.are.same({ "[MOD][INFO] текст" }, lines)
       end)
    end
 

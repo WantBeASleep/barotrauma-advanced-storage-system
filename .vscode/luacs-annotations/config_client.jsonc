@@ -1,7 +1,7 @@
 {
   "assemblies": [
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/System.Runtime.dll",
+      "path": "../../../../System.Runtime.dll",
       "types": [
         "System.Object",
         "System.Void",
@@ -33,19 +33,19 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/System.Net.Primitives.dll",
+      "path": "../../../../System.Net.Primitives.dll",
       "types": [
         "System.Net.IPAddress",
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/System.Console.dll",
+      "path": "../../../../System.Console.dll",
       "types": [
         "System.Console",
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/System.Xml.XDocument.dll",
+      "path": "../../../../System.Xml.XDocument.dll",
       "types": [
         "System.Xml.Linq.XObject",
         "System.Xml.Linq.XElement",
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/XNATypes.dll",
+      "path": "../../../../XNATypes.dll",
       "types": [
         "Microsoft.Xna.Framework.Matrix",
         "Microsoft.Xna.Framework.Vector2",
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/MonoGame.Framework.Windows.NetStandard.dll",
+      "path": "../../../../MonoGame.Framework.Windows.NetStandard.dll",
       "types": [
         // Client:
         "Microsoft.Xna.Framework.Input.Keys",
@@ -82,7 +82,7 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/Facepunch.Steamworks.Win64.dll",
+      "path": "../../../../Facepunch.Steamworks.Win64.dll",
       "types": [
         "Steamworks.SteamServer",
         "Steamworks.Friend",
@@ -90,13 +90,13 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/MoonSharp.Interpreter.dll",
+      "path": "../../../../MoonSharp.Interpreter.dll",
       "types": [
         "MoonSharp.Interpreter.Interop.IUserDataDescriptor",
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/BarotraumaCore.dll",
+      "path": "../../../../BarotraumaCore.dll",
       "types": [
         "Barotrauma.Identifier",
 
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/Farseer.NetStandard.dll",
+      "path": "../../../../Farseer.NetStandard.dll",
       "types": [
         "FarseerPhysics.ConvertUnits",
 
@@ -134,7 +134,7 @@
       ]
     },
     {
-      "path": "E:/Program Files (x86)/Steam/steamapps/workshop/content/602960/2559634234/Binary/Barotrauma.dll",
+      "path": "../../../../Barotrauma.dll",
       "types": [
         // Client:
         "Barotrauma.Networking.GameClient",
@@ -240,12 +240,12 @@
         "Barotrauma.PerformanceCounter",
 
         "Barotrauma.GameMain",
-        
+
         "Barotrauma.SerializableProperty",
 
         "Barotrauma.RichString",
         "Barotrauma.RichTextData",
-        
+
         "Barotrauma.*String",
 
         "Barotrauma.TextManager",
@@ -448,7 +448,7 @@
 
         "Barotrauma.InputType",
         "Barotrauma.Key",
-        
+
         "Barotrauma.NumberType",
 
         "Barotrauma.ChatMode",
@@ -464,5 +464,5 @@
       ]
     },
   ],
-  "outputDir": "H:/Source/Repos/FakeFishGames/annotations/Library/Client/Auto"
+  "outputDir": "Library/Client/Auto"
 }

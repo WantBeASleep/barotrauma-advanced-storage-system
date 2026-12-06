@@ -1,15 +1,15 @@
 {
   "folders": [
     {
-      "name": "Advance Storage System",
       "path": "../"
     }
   ],
   "settings": {
+    "Lua.runtime.version": "Lua 5.2",
+    "Lua.runtime.path": ["Lua/?.lua", "Lua/?/init.lua"],
     "Lua.diagnostics.libraryFiles": "Disable",
     "Lua.workspace.library": [
-      "${workspaceFolder}/.vscode/luacs-annotations/Library/Client",
-      // "${workspaceFolder}/.vscode/luacs-annotations/Library/Server"
+      "${workspaceFolder}/.vscode/luacs-annotations/Library/Client"
     ],
     "Lua.workspace.preloadFileSize": 10000,
     "Lua.workspace.maxPreload": 50000,
@@ -19,8 +19,12 @@
     "Lua.diagnostics.workspaceDelay": 300000,
     "Lua.workspace.ignoreDir": [
       "/.vscode/luacs-annotations/",
+      "/.codex/",
       "**/*_test.lua"
     ],
     "Lua.diagnostics.ignoredFiles": "Disable"
+  },
+  "extensions": {
+    "recommendations": ["sumneko.lua"]
   }
 }

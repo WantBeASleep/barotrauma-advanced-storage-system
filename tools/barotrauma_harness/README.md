@@ -6,9 +6,9 @@
 
 ## Требования и перенос
 
-Windows, Python 3.10+, PowerShell 7, установленная Barotrauma с .NET 8 и игровыми Cecil/Roslyn/reference assemblies. Проверяемая версия игры — 1.15.33.2. Для Lua/C# сценариев нужен установленный LuaCs, обычно Workshop 2559634234. Зависимости не устанавливаются автоматически; Python использует стандартную библиотеку.
+Windows, Python 3.10+, PowerShell 7, установленная Barotrauma с .NET 8 и игровыми Cecil/Roslyn/reference assemblies. Для Lua/C# сценариев нужен установленный LuaCs, обычно Workshop 2559634234. Зависимости не устанавливаются автоматически; Python использует стандартную библиотеку.
 
-В другой репозиторий копируются **целиком** `tools/barotrauma_harness` и `.codex/skills/barotrauma-testing`. Импортов из Medical Icons/dev_client и глобальной установки нет. Игру, mods runtime и бинарники hook переносить не надо. Пример `storage.json` проверяет загрузку Advance Storage System; для другого мода замените профиль/проверку или начните с vanilla.
+Копируйте весь каталог `tools/barotrauma_harness` и скилл `barotrauma-testing`. Общие примеры находятся в `examples/`. Сценарии и артефакты проверок конкретного мода размещайте в `tools/game_tests/`.
 
 Команды ниже выполняются из корня репозитория. Можно вызывать скрипт абсолютным путём из любого cwd. Аргументы CLI считаются от cwd, вложенные пути JSON — от содержащего их JSON. Если игра не найдена среди предков инструмента, задайте `--game-root` **перед** именем команды либо `game` в профиле. Глобальные настройки не записываются.
 
@@ -20,16 +20,39 @@ python -B tools/barotrauma_harness/harness.py list
 
 Любой вывод — JSON; `--json` явно отмечает машинное использование. Ошибка, провал проверки, pending после таймаута дают ненулевой код завершения.
 
-## Четыре параллельных клиента
+## Быстрая проверка загрузки мода
 
-**Пример:** Russian/English × 1280×720/1920×1080 с загрузкой Advance Storage System:
+Из корня мода:
 
 ```powershell
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-matrix-01 --dry-run
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-matrix-01
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat --id mod-smoke-01 --dry-run
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat --id mod-smoke-01
 ```
 
-Используйте уникальный `--id` для каждого нового прогона и устойчивый собственный `--owner` для чата. Сценарий создаёт четыре **отдельные полные копии**, ждёт их меню, запускает мир, синхронизирует варианты барьером, проверяет включённый пакет ass-project, загрузку Lua-модулей и запись marker-файла в отдельный профиль, затем получает четыре PNG. Поведение меню, фильтров и выдачи предметов этот пример не проверяет. По умолчанию одновременно работают четыре варианта. `--parallelism N` меняет предел; большие матрицы исполняются группами, барьер относится к текущей группе. Максимум в одной матрице — 64 варианта.
+`--mod` принимает каталог пакета или его `filelist.xml`. Harness запускает один
+клиент, сверяет путь активного пакета с манифестом в стенде и сохраняет PNG.
+Проверка заканчивается в меню. Для проверки игрового поведения используйте
+`run --scenario <путь-к-JSON>`.
+
+LuaCs, C# и sandbox включены по умолчанию. Для пакета без LuaCs используйте
+`--no-luacs`. Установленные зависимости можно включить повторяемым
+`--workshop <ID>` в порядке загрузки, перед проверяемым пакетом.
+`--mod-name` задаёт имя каталога пакета в стенде. По умолчанию берётся имя
+исходного каталога, если оно допустимо и свободно. В остальных случаях
+используется `smoke-mod`. Допустимы латиница, цифры, дефис и подчёркивание.
+Если установленные пакеты требуют другого конфига, задайте его JSON-профилем.
+
+## Сценарии и параллельные клиенты
+
+```powershell
+python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/vanilla.json --owner my-chat --id vanilla-01 --dry-run
+```
+
+Снимите `--dry-run` для запуска. Для каждого нового прогона используйте уникальный
+`--id` и устойчивый собственный `--owner`. Поле `matrix` задаёт сочетания
+языка, разрешения или масштаба. По умолчанию одновременно работают четыре
+варианта. `--parallelism N` меняет предел. Большие матрицы исполняются
+группами, барьер относится к текущей группе. Максимум 64 варианта.
 
 Результат содержит `state`, массив `variants`, шаги и абсолютные пути `steps[].artifact`. Полные доказательства сохраняются в `<игра>/Temp/barotrauma-harness/.runs/<id>/report.json`, рядом — `v01/result.json`, IPC, снимок профиля/версий, хеши файлов и логи. Артефакты сохраняются и при ошибке.
 
@@ -42,20 +65,17 @@ python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_ha
 ## Один стенд
 
 ```powershell
-python -B tools/barotrauma_harness/harness.py create --profile tools/barotrauma_harness/examples/storage-profile.json --id my-ass --owner my-chat --dry-run
-python -B tools/barotrauma_harness/harness.py create --profile tools/barotrauma_harness/examples/storage-profile.json --id my-ass --owner my-chat
-python -B tools/barotrauma_harness/harness.py start --id my-ass --owner my-chat
-python -B tools/barotrauma_harness/harness.py status --id my-ass
-python -B tools/barotrauma_harness/harness.py request --id my-ass --owner my-chat console 'quickstart Azimuth'
-python -B tools/barotrauma_harness/harness.py request --id my-ass --owner my-chat lua 'assert(Game.SaveFolder); return Game.SaveFolder'
-python -B tools/barotrauma_harness/harness.py request --id my-ass --owner my-chat screenshot
-python -B tools/barotrauma_harness/harness.py stop --id my-ass --owner my-chat
-python -B tools/barotrauma_harness/harness.py destroy --id my-ass --owner my-chat --yes
+python -B tools/barotrauma_harness/harness.py create --profile tools/barotrauma_harness/examples/vanilla-profile.json --id my-client --owner my-chat --dry-run
+python -B tools/barotrauma_harness/harness.py create --profile tools/barotrauma_harness/examples/vanilla-profile.json --id my-client --owner my-chat
+python -B tools/barotrauma_harness/harness.py start --id my-client --owner my-chat
+python -B tools/barotrauma_harness/harness.py status --id my-client
+python -B tools/barotrauma_harness/harness.py request --id my-client --owner my-chat console 'quickstart Azimuth'
+python -B tools/barotrauma_harness/harness.py request --id my-client --owner my-chat screenshot
+python -B tools/barotrauma_harness/harness.py stop --id my-client --owner my-chat
+python -B tools/barotrauma_harness/harness.py destroy --id my-client --owner my-chat --yes
 ```
 
 В первом меню LuaCs обычно `LoadedNoExec`: autorun ещё не исполнялся. После quickstart/входа в игру дождитесь `screen=GameScreen`, `luaCsState=Running`. Vanilla без LuaCs поддерживает статус, консоль и PNG, но Lua недоступен.
-
-Для проверки кейса после quickstart отправьте последовательно консольные команды `enablecheats`, `spawnitem ass_portable_case inventory` и `spawnitem steel inventory`, затем выполните `request ... lua-file tools/barotrauma_harness/examples/storage-behavior.lua`. Проверка помещает сталь в кейс, выдаёт её через `storage_take.take` и выбирает шкаф. После `wait-frames 15` выполните `storage-check.lua` и сделайте GPU-снимок: ошибки запуска проверяются отдельно от появления и вёрстки меню. Сценарий не проверяет физическое перетаскивание, кнопку «Взять» и сетевую выдачу.
 
 После правки мода: `stop` → `sync` → `start`. `sync` заменяет только выбранные копии пакетов и обновляет их хеши; требует остановленного процесса. `reset` заново материализует чистый профиль и ресурсы, сохраняя старые IPC/логи. Оба поддерживают `--dry-run`. Для новой конфигурации создайте новый стенд с новым профилем.
 
@@ -99,6 +119,7 @@ DefaultSaveFolder изолируется проверенным IL-патчем 
 | `console`, `lua` | `value`: штатная команда или Lua-код. Lua может вернуть JSON-совместимый результат. |
 | `lua-file` | `file`: путь от сценария. Проверка копируется в runtime и выполняется под pcall; assert/ошибка дают failed. |
 | `wait` | `field` в live status (поддерживается точка), `equals`: ожидаемое JSON-значение. |
+| `wait-package` | `value`: имя каталога активного пакета в LocalMods стенда. |
 | `wait-frames` | `value`: количество Update, 1..36000. |
 | `screenshot` | PNG после двух следующих Draw. Только client. |
 | `status` | Чтение текущего состояния. |
@@ -113,8 +134,8 @@ DefaultSaveFolder изолируется проверенным IL-патчем 
 Каждый ответ содержит ID запроса. Состояния: queued, running, succeeded, failed, expired, abandoned. **Таймаут CLI не отменяет начатое действие.** Не повторяйте quickstart/Apply/спавн автоматически:
 
 ```powershell
-python -B tools/barotrauma_harness/harness.py result --id my-ass ID_ИЗ_ОТВЕТА
-python -B tools/barotrauma_harness/harness.py status --id my-ass
+python -B tools/barotrauma_harness/harness.py result --id my-client ID_ИЗ_ОТВЕТА
+python -B tools/barotrauma_harness/harness.py status --id my-client
 ```
 
 Дочитайте тот же ID, проверьте состояние игры и затем продолжайте. Просроченный ещё не начатый запрос не выполнится позже; запросы старой session после restart получают abandoned. При таймауте шага `run` фиксирует провал и переходит к остановке/сбору доказательств. Текст `dispatched` подтверждает только вызов консоли.
@@ -137,4 +158,4 @@ python -B tools/barotrauma_harness/harness.py status --id my-ass
 python -B -m unittest discover -s tools/barotrauma_harness -p 'test_*.py' -v
 ```
 
-Историческая нативная приёмка исходного harness в Medical Icons, версии и её границы — в [evidence/README.md](evidence/README.md); это не приёмка текущего мода. Runtime/DLL/сохранения находятся только внутри Temp игры и в git не попадают.
+Runtime, DLL и сохранения находятся внутри Temp игры.

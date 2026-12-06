@@ -1,5 +1,5 @@
 std = "lua52+selene_std_luacs"
-exclude = ["Lua/limanchel/pkg/ui_schema/v0_1_0/vendor/lunajson_decoder.lua"]
+exclude = ["Lua/**/*.d.lua", "Lua/**/vendor/**"]
 
 [lints]
 almost_swapped = "deny"

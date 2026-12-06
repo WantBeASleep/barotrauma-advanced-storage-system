@@ -2,7 +2,7 @@
 
 Читаемые цветные сообщения с уровнем и префиксами для передачи настроенного логгера как зависимости.
 
-Источник: [репозиторий мода](https://github.com/WantBeASleep/barotrauma-advanced-storage-system), каталог `Lua/limanchel/pkg/logger/v0_1_0/`. Требуется Lua 5.2 через LuaCs, клиент или сервер. Игровой `Color` из общей библиотеки LuaCs должен быть доступен до загрузки модуля. Других пакетов и собственного C#-кода не требуется. Загрузка модуля и создание экземпляра ничего не выводят.
+Исходник: [logger.lua](logger.lua). Требуется Lua 5.2 через LuaCs, клиент или сервер. Игровой `Color` из общей библиотеки LuaCs должен быть доступен до загрузки модуля. Других пакетов и собственного C#-кода не требуется. Загрузка модуля и создание экземпляра ничего не выводят.
 
 ## Создание и уровни
 
@@ -20,13 +20,13 @@
 local logger = require("limanchel.pkg.logger.v0_1_0.logger")
 
 local function report_opened(write)
-   local log = logger.new({ level = "info", prefixes = { "ASS", "storage" }, write = write })
+   local log = logger.new({ level = "info", prefixes = { "MOD", "storage" }, write = write })
    log:info("Хранилище открыто")
 end
 ```
 
 ```text
-[ASS][storage][INFO] Хранилище открыто
+[MOD][storage][INFO] Хранилище открыто
 ```
 
 Методы `trace`, `debug`, `info`, `warning`, `error` принимают строку сообщения, в том числе пустую, и необязательную таблицу `fields`. Выводятся уровни не ниже порога в порядке `trace < debug < info < warning < error`. Все методы возвращают `nil`; `error` только выводит сообщение. Подавленный вызов не проверяет и не обходит аргументы, не вызывает `tostring` и `write`; аргументы до вызова вычисляются обычным образом в Lua.
@@ -56,7 +56,7 @@ log:info("Предмет отклонён", { item_id = 42, reason = "blacklist"
 ```
 
 ```text
-[ASS][storage][INFO] Предмет отклонён {item_id = 42; reason = blacklist}
+[MOD][storage][INFO] Предмет отклонён {item_id = 42; reason = blacklist}
 ```
 
 Префиксы и уровень идут в `[]` без промежутков, затем один пробел и сообщение. Непустые поля добавляются после пробела в `{}`, пары разделяются `; `, ключ и значение — ` = `. Кавычки вокруг значений не добавляются; без полей, при `nil` и `{}` блок отсутствует.
@@ -75,14 +75,14 @@ CR и LF во всех текстовых компонентах заменяю�
 local logger = require("limanchel.pkg.logger.v0_1_0.logger")
 
 local function report_rejection(write)
-   local log = logger.new({ level = "debug", prefixes = { "ASS" }, write = write })
+   local log = logger.new({ level = "debug", prefixes = { "MOD" }, write = write })
    local filters_log = log:with_prefix("storage", "filters")
    filters_log:info("Предмет отклонён", { item_id = 42, reason = "blacklist" })
 end
 ```
 
 ```text
-[ASS][storage][filters][INFO] Предмет отклонён {item_id = 42; reason = blacklist}
+[MOD][storage][filters][INFO] Предмет отклонён {item_id = 42; reason = blacklist}
 ```
 
 Имя мода пакет не добавляет самостоятельно. Для другого порога или другой функции вывода создаётся отдельный экземпляр через `logger.new(...)`.

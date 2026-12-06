@@ -6,20 +6,46 @@
 Используется настоящий LuaUserDataService; поиск сборок заменён TypeLookupProxy.
 Загрузчик пакетов, GUI, сеть и жизненный цикл игры здесь не запускаются.
 .PARAMETER BinaryRoot
-Каталог Binary установленного LuaCsForBarotrauma.
+Каталог Binary выпуска, в котором Barotrauma.dll включает LuaCs.
+.PARAMETER WorkshopRoot
+Корень Workshop-пакета с Windows/Client.
+.PARAMETER GameRoot
+Каталог установленной Barotrauma той же версии, что и Workshop-пакет.
 .EXAMPLE
-pwsh -NoProfile -File ./run.ps1 -BinaryRoot 'D:/SteamLibrary/steamapps/workshop/content/602960/2559634234/Binary'
+pwsh -NoProfile -File ./run.ps1 -WorkshopRoot '<каталог LuaCs>' -GameRoot '<корень игры>'
 #>
-param([Parameter(Mandatory = $true)][string]$BinaryRoot)
-$ErrorActionPreference = 'Stop'
-$binaryDirectory = (Resolve-Path -LiteralPath $BinaryRoot).Path
-$demoRoot = Join-Path $PSScriptRoot '../bridge-demo'
-$references = @(
-    (Join-Path $binaryDirectory 'MoonSharp.Interpreter.dll'),
-    (Join-Path $binaryDirectory 'BarotraumaCore.dll'),
-    (Join-Path $binaryDirectory 'Barotrauma.dll'),
-    (Join-Path $binaryDirectory 'FluentResults.dll')
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory, ParameterSetName = 'Bundled')][string]$BinaryRoot,
+    [Parameter(Mandatory, ParameterSetName = 'Workshop')][string]$WorkshopRoot,
+    [Parameter(Mandatory, ParameterSetName = 'Workshop')][string]$GameRoot
 )
+$ErrorActionPreference = 'Stop'
+$demoRoot = Join-Path $PSScriptRoot '../bridge-demo'
+if ($PSCmdlet.ParameterSetName -eq 'Workshop') {
+    $platformRoot = (Resolve-Path -LiteralPath $WorkshopRoot).Path
+    $runtimeDirectory = Join-Path $platformRoot 'Windows/Client'
+    $gameAssemblies = (Resolve-Path -LiteralPath $GameRoot).Path
+    $pluginAssembly = Join-Path $runtimeDirectory 'LuaCsForBarotraumaPluginClient.dll'
+} else {
+    $runtimeDirectory = (Resolve-Path -LiteralPath $BinaryRoot).Path
+    $gameAssemblies = $runtimeDirectory
+}
+
+$references = @(
+    (Join-Path $runtimeDirectory 'MoonSharp.Interpreter.dll'),
+    (Join-Path $gameAssemblies 'BarotraumaCore.dll'),
+    (Join-Path $gameAssemblies 'Barotrauma.dll'),
+    (Join-Path $runtimeDirectory 'FluentResults.dll')
+)
+if ($pluginAssembly) {
+    $references += (Join-Path $gameAssemblies 'XNATypes.dll'), $pluginAssembly
+}
+foreach ($reference in $references) {
+    if (-not (Test-Path -LiteralPath $reference -PathType Leaf)) {
+        throw "Отсутствует обязательная сборка: $reference"
+    }
+}
 foreach ($reference in $references) { Add-Type -Path $reference }
 $frameworkReferences = @(Get-ChildItem (Join-Path $PSHOME 'ref') -Filter '*.dll' | Select-Object -ExpandProperty FullName)
 $sources = @(

@@ -65,17 +65,18 @@ end
 -- Подменяются только глобальные границы LuaCs; исходные значения восстанавливаются после теста.
 -- selene: allow(global_usage)
 busted.describe("filestore", function()
-   local filestore, files, directories, calls, failures
-   local previous_file, previous_game, previous_module
+   local filestore, backend, files, directories, calls, failures
+   local previous_file, previous_game, previous_userdata, previous_module
 
    busted.before_each(function()
       previous_file = rawget(_G, "File")
       previous_game = rawget(_G, "Game")
+      previous_userdata = rawget(_G, "LuaUserData")
       previous_module = package.loaded[module_name]
       package.loaded[module_name] = nil
       files, directories, calls, failures = {}, {}, {}, {}
       _G.Game = { SaveFolder = "saves" }
-      _G.File = {
+      backend = {
          Exists = function(path)
             calls[#calls + 1] = { "Exists", path }
             if failures.Exists then
@@ -130,6 +131,12 @@ busted.describe("filestore", function()
             end
             files[target], files[path] = files[path], nil
          end,
+         Remove = function(path)
+            calls[#calls + 1] = { "Remove", path }
+            if failures.Remove then
+               error(failures.Remove, 0)
+            end
+         end,
          Delete = function(path)
             calls[#calls + 1] = { "Delete", path }
             if failures.Delete then
@@ -138,11 +145,26 @@ busted.describe("filestore", function()
             files[path] = nil
          end,
       }
+      _G.LuaUserData = {
+         IsRegistered = function(name)
+            return name == "Limanchel.Pkg.Filestore.V0_1_0.FileBackend"
+         end,
+         CreateStatic = function(name)
+            assert.are.equal("Limanchel.Pkg.Filestore.V0_1_0.FileBackend", name)
+            return backend
+         end,
+      }
+      _G.File = setmetatable({}, {
+         __index = function()
+            error("Lua File использовать нельзя", 0)
+         end,
+      })
    end)
 
    busted.after_each(function()
       _G.File = previous_file
       _G.Game = previous_game
+      _G.LuaUserData = previous_userdata
       package.loaded[module_name] = previous_module
    end)
 
@@ -152,13 +174,13 @@ busted.describe("filestore", function()
       end)
 
       busted.it("читает вложенный файл по относительному ключу", function()
-         files["saves/ass/storagecfgs/cfg1.json"] = "{\"key\":\"значение\"}"
-         local text, err = filestore.load("ass/storagecfgs/cfg1.json")
+         files["saves/example/config/cfg1.json"] = "{\"key\":\"значение\"}"
+         local text, err = filestore.load("example/config/cfg1.json")
          assert.are.equal("{\"key\":\"значение\"}", text)
          assert.is_nil(err)
          assert.are.same({
-            { "Exists", "saves/ass/storagecfgs/cfg1.json" },
-            { "Read", "saves/ass/storagecfgs/cfg1.json" },
+            { "Exists", "saves/example/config/cfg1.json" },
+            { "Read", "saves/example/config/cfg1.json" },
          }, calls)
       end)
 
@@ -254,7 +276,7 @@ busted.describe("filestore", function()
       busted.it(
          "возвращает ошибку для файла, исчезнувшего перед чтением",
          function()
-            _G.File.Exists = function()
+            backend.Exists = function()
                return true
             end
             local text, err = filestore.load("a")
@@ -290,31 +312,31 @@ busted.describe("filestore", function()
       end)
 
       busted.it("сохраняет текст с созданием вложенных каталогов", function()
-         local ok, err = filestore.save("ass/storagecfgs/cfg1.json", "Привет\r\nмир\n")
+         local ok, err = filestore.save("example/config/cfg1.json", "Привет\r\nмир\n")
          assert.is_true(ok)
          assert.is_nil(err)
-         assert.are.equal("Привет\r\nмир\n", files["saves/ass/storagecfgs/cfg1.json"])
-         assert.is_true(directories["saves/ass/storagecfgs"])
-         assert.is_nil(files["saves/ass/storagecfgs/cfg1.json.filestore-tmp"])
+         assert.are.equal("Привет\r\nмир\n", files["saves/example/config/cfg1.json"])
+         assert.is_true(directories["saves/example/config"])
+         assert.is_nil(files["saves/example/config/cfg1.json.filestore-tmp"])
          assert.are.same({
-            { "CreateDirectory", "saves/ass/storagecfgs" },
-            { "Write", "saves/ass/storagecfgs/cfg1.json.filestore-tmp", "Привет\r\nмир\n" },
+            { "CreateDirectory", "saves/example/config" },
+            { "Write", "saves/example/config/cfg1.json.filestore-tmp", "Привет\r\nмир\n" },
             {
                "Move",
-               "saves/ass/storagecfgs/cfg1.json.filestore-tmp",
-               "saves/ass/storagecfgs/cfg1.json",
+               "saves/example/config/cfg1.json.filestore-tmp",
+               "saves/example/config/cfg1.json",
             },
          }, calls)
-         assert.are.equal("Привет\r\nмир\n", filestore.load("ass/storagecfgs/cfg1.json"))
+         assert.are.equal("Привет\r\nмир\n", filestore.load("example/config/cfg1.json"))
       end)
 
       busted.it(
          "сохраняет выбранную потребителем папку без добавления префикса",
          function()
-            assert.is_true(filestore.save("ModFiles/medical-icons/settings.json", "настройки"))
-            assert.are.equal("настройки", files["saves/ModFiles/medical-icons/settings.json"])
-            assert.is_nil(files["saves/ModFiles/ModFiles/medical-icons/settings.json"])
-            assert.are.equal("настройки", filestore.load("ModFiles/medical-icons/settings.json"))
+            assert.is_true(filestore.save("ModFiles/example/settings.json", "настройки"))
+            assert.are.equal("настройки", files["saves/ModFiles/example/settings.json"])
+            assert.is_nil(files["saves/ModFiles/ModFiles/example/settings.json"])
+            assert.are.equal("настройки", filestore.load("ModFiles/example/settings.json"))
          end
       )
 
@@ -451,10 +473,95 @@ busted.describe("filestore", function()
       end
    end)
 
-   busted.it("загружает модуль без Game, File и файловых обращений", function()
-      _G.Game, _G.File = nil, nil
-      local loaded = require(module_name)
-      assert.are.equal("function", type(loaded.load))
+   busted.describe("удаление", function()
+      busted.before_each(function()
+         filestore = require(module_name)
+      end)
+
+      busted.it("удаляет ключ в текущем каталоге сохранений", function()
+         _G.Game.SaveFolder = "other"
+         local ok, err = filestore.remove("Мод/cache")
+         assert.is_true(ok)
+         assert.is_nil(err)
+         assert.are.same({ { "Remove", "other/Мод/cache" } }, calls)
+      end)
+
+      busted.it("считает отсутствующий путь успехом", function()
+         local ok, err = filestore.remove("missing/deep/file.txt")
+         assert.is_true(ok)
+         assert.is_nil(err)
+         assert.are.same({ { "Remove", "saves/missing/deep/file.txt" } }, calls)
+      end)
+
+      busted.it("возвращает причину и контекст отказа удаления", function()
+         failures.Remove = "нет доступа"
+         local ok, err = filestore.remove("cache")
+         assert.is_nil(ok)
+         assert.is_true(goerrors.is(err, filestore.errors.remove_failed))
+         assert.matches("cache", err:error(), 1, true)
+         assert.matches("нет доступа", err:error(), 1, true)
+      end)
+
+      busted.it("возвращает remove_failed без каталога сохранений", function()
+         _G.Game = nil
+         local ok, err = filestore.remove("cache")
+         assert.is_nil(ok)
+         assert.is_true(goerrors.is(err, filestore.errors.remove_failed))
+         assert.are.same({}, calls)
+      end)
+
+      busted.it("возвращает remove_failed без C#", function()
+         _G.LuaUserData.IsRegistered = function()
+            return false
+         end
+         local ok, err = filestore.remove("cache")
+         assert.is_nil(ok)
+         assert.is_true(goerrors.is(err, filestore.errors.remove_failed))
+         assert.matches("C#", err:error(), 1, true)
+         assert.are.same({}, calls)
+      end)
+
+      for _, case in ipairs(invalid_keys) do
+         busted.it("отклоняет ключ до удаления: " .. case.name, function()
+            local ok, err = pcall(filestore.remove, case.value)
+            assert.is_false(ok)
+            assert.are.equal("string", type(err))
+            assert.are.same({}, calls)
+         end)
+      end
+   end)
+
+   busted.it("возвращает read_failed без C# и не использует Lua File", function()
+      _G.LuaUserData.IsRegistered = function()
+         return false
+      end
+      local subject = require(module_name)
+      local text, err = subject.load("a")
+      assert.is_nil(text)
+      assert.is_true(goerrors.is(err, subject.errors.read_failed))
+      assert.matches("C#", err:error(), 1, true)
       assert.are.same({}, calls)
    end)
+
+   busted.it("возвращает write_failed без C# и не использует Lua File", function()
+      _G.LuaUserData.IsRegistered = function()
+         return false
+      end
+      local subject = require(module_name)
+      local ok, err = subject.save("a", "текст")
+      assert.is_nil(ok)
+      assert.is_true(goerrors.is(err, subject.errors.write_failed))
+      assert.matches("C#", err:error(), 1, true)
+      assert.are.same({}, calls)
+   end)
+
+   busted.it(
+      "загружает модуль без Game, File, LuaUserData и файловых обращений",
+      function()
+         _G.Game, _G.File, _G.LuaUserData = nil, nil, nil
+         local loaded = require(module_name)
+         assert.are.equal("function", type(loaded.load))
+         assert.are.same({}, calls)
+      end
+   )
 end)

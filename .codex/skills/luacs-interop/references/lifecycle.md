@@ -6,11 +6,11 @@
 | --- | --- | --- |
 | Параметр `Closure` | Lua function преобразуется автоматически; `callback.Call(result)` возвращает DynValue; `ToObject<int>()` задаёт контракт результата | Прямой синхронный вызов пробрасывает ошибку. Closure удерживает OwnerScript. E/S M6, M19 |
 | `ScriptFunctionDelegate` | Runtime предоставляет `Closure.GetDelegate()` | Ссылка также удерживает closure; не обещает интеграции с выгрузкой LuaCs. S M6 |
-| Игровой delegate, например `GUIButton.OnClickedHandler` | LuaCs регистрирует конкретный converter; GUI вызывает `(button, userData)`, результат приводится к bool | Converter идёт через CallFunctionSafe, логирует ошибку и может вернуть false. Поле OnClicked удерживает delegate/closure. S P5, G1; W Real Sonar |
+| Игровой delegate, например `GUIButton.OnClickedHandler` | LuaCs регистрирует конкретный converter; GUI вызывает `(button, userData)`, результат приводится к bool | Converter идёт через CallFunctionSafe, логирует ошибку и может вернуть false. Поле OnClicked удерживает delegate/closure. S P5, G1 |
 | Произвольный `Func<int,int>` | Нужен собственный converter либо фасад с Closure | В тесте прямое присвоение функции не поддержано. Не обобщай доступность `Action<float>` на все Action/Func. E/S M6, P5 |
 | `event Action<Result>` | EventFacade принимает `.add(lua_function)` и `.remove(the_same_function)` | Отдельный механизм, не универсальный delegate converter; descriptor хранит callbacks и subscribers. E/S M12 |
 | `Hook.Add(name,id,fn)` | EventService/LuaCs hook dispatch; смысл параметров и возвращаемого значения задаёт конкретный hook | Снимай через соответствующий Remove; нельзя переносить контракт одного hook на другой. S P10 |
-| `Hook.Patch` | LuaPatcher вызывает callback вокруг C# метода; доступ к параметрам зависит от patch API | Это перехват вызова, а не DTO mapper. Очистка патча и уникальный ID обязательны для управляемого владельцем срока жизни. S P11; W Enhanced Reactors / Real Sonar |
+| `Hook.Patch` | LuaPatcher вызывает callback вокруг C# метода; доступ к параметрам зависит от patch API | Это перехват вызова, а не DTO mapper. Очистка патча и уникальный ID обязательны для управляемого владельцем срока жизни. S P11 |
 
 Источники: [M6](sources.md#m6), [M12](sources.md#m12), [M19](sources.md#m19), [P5](sources.md#p5), [P10](sources.md#p10), [P11](sources.md#p11), [G1](sources.md#g1).
 
@@ -47,4 +47,4 @@ LuaCs отключает `CheckThreadAccess`, но `CallFunctionSafe` испол
 
 ## Сеть и сериализация
 
-Ссылка userdata действует внутри процесса. `Networking.Start/Send/Receive` передаёт сериализованные поля сообщения, а JSON-файл — сохранённые данные. Нужны формат, проверка входа, версия и обработка отсутствующих объектов. Tactical Sonar обменивается Lua/C# настройками через файл; это не доказательство автоматического общего DTO. См. [каталог](mod-patterns.md).
+Ссылка userdata действует внутри процесса. `Networking.Start/Send/Receive` передаёт сериализованные поля сообщения, а JSON-файл — сохранённые данные. Нужны формат, проверка входа, версия и обработка отсутствующих объектов. Пример общего формата Lua и C# смотри в [справочнике](mod-patterns.md).

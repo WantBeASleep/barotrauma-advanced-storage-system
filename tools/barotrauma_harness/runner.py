@@ -24,7 +24,8 @@ def execute_step(runtime, step, default_timeout, barrier=None):
             except threading.BrokenBarrierError as error:
                 raise UserError('Другой вариант не достиг барьера или истёк таймаут.') from error
         return {'state': 'succeeded', 'barrier': True, 'utcEpoch': time.time()}
-    if command == 'wait':
+    if command in {'wait', 'wait-package'}:
+        expected_package = (runtime.path / 'LocalMods' / step['value'] / 'filelist.xml').resolve() if command == 'wait-package' else None
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             status = runtime.status()
@@ -32,12 +33,19 @@ def execute_step(runtime, step, default_timeout, barrier=None):
                 raise UserError('Игра завершилась во время wait.')
             if status['live'].get('fatal'):
                 raise UserError(status['live']['fatal'])
-            value = status['live']
-            for field in step['field'].split('.'):
-                value = value.get(field) if isinstance(value, dict) else None
-            if value == step['equals']:
-                return status
+            if expected_package is not None:
+                for package in status['live'].get('packages', []):
+                    if package.get('path') and (runtime.path / package['path']).resolve() == expected_package:
+                        return status
+            else:
+                value = status['live']
+                for field in step['field'].split('.'):
+                    value = value.get(field) if isinstance(value, dict) else None
+                if value == step['equals']:
+                    return status
             time.sleep(.2)
+        if expected_package is not None:
+            raise UserError(f'Пакет {step["value"]} не появился среди активных пакетов стенда.')
         raise UserError(f'Не дождались {step["field"]}={step["equals"]!r}.')
     if command == 'status':
         return runtime.status()
@@ -114,10 +122,10 @@ def run_variant(store, name, owner, profile, steps, timeout, output, keep, barri
     return result
 
 
-def run_scenario(path, owner, game_override=None, prefix=None, keep=False, dry_run=False, parallelism=None):
+def run_scenario(source, owner, game_override=None, prefix=None, keep=False, dry_run=False, parallelism=None):
     if not owner or not owner.strip():
         raise UserError('Сценарию требуется --owner.')
-    scenario, variants = expand_scenario(Path(path), game_override)
+    scenario, variants = expand_scenario(source, game_override)
     game = Path(variants[0]['profile']['game'])
     if any(Path(item['profile']['game']) != game for item in variants):
         raise UserError('Одна матрица должна использовать один каталог игры.')

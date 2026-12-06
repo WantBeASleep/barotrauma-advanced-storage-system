@@ -10,6 +10,9 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
+RESERVED_PACKAGE_NAMES = {'harness-probes', 'harness-core'}
+
+
 class UserError(Exception):
     """Ожидаемый отказ входных данных, среды или состояния стенда."""
 
@@ -136,7 +139,7 @@ def load_profile(path: Path | dict, game_override=None, *, base=None) -> dict:
         if not (source / 'filelist.xml').is_file():
             raise UserError(f'Нет filelist.xml: {source}')
         name = identifier(item.get('name', source.name))
-        if name.casefold() in names or name.casefold() in {'harness-probes', 'harness-core'}:
+        if name.casefold() in names or name.casefold() in RESERVED_PACKAGE_NAMES:
             raise UserError(f'Повторное/зарезервированное имя пакета: {name}')
         names.add(name.casefold())
         normalized.append({'path': str(source.resolve()), 'name': name,
@@ -176,21 +179,24 @@ def load_profile(path: Path | dict, game_override=None, *, base=None) -> dict:
 
 
 STEP_FIELDS = {'command', 'value', 'file', 'timeout', 'ttl', 'field', 'equals', 'label'}
-COMMANDS = {'status', 'console', 'lua', 'lua-file', 'screenshot', 'wait', 'wait-frames', 'barrier'}
+COMMANDS = {'status', 'console', 'lua', 'lua-file', 'screenshot', 'wait', 'wait-package', 'wait-frames', 'barrier'}
 
 
-def expand_scenario(path: Path, game_override=None):
-    path = Path(path).resolve()
-    data = read_json(path)
+def expand_scenario(source: Path | dict, game_override=None):
+    if isinstance(source, dict):
+        data, scenario_base = copy.deepcopy(source), Path.cwd()
+    else:
+        path = Path(source).resolve()
+        data, scenario_base = read_json(path), path.parent
     fields(data, {'schema', 'profile', 'matrix', 'steps', 'parallelism', 'timeout'}, 'Сценарий')
     if type(data.get('schema')) is not int or data.get('schema') != 1 or 'profile' not in data:
         raise UserError('Сценарий требует schema=1 и profile.')
     profile_source = data['profile']
     if isinstance(profile_source, str):
-        profile_path = resolve(profile_source, path.parent)
+        profile_path = resolve(profile_source, scenario_base)
         raw_profile, profile_base = read_json(profile_path), profile_path.parent
     else:
-        raw_profile, profile_base = profile_source, path.parent
+        raw_profile, profile_base = profile_source, scenario_base
     matrix = data.get('matrix', {})
     fields(matrix, {'language', 'resolution', 'ui_scale'}, 'matrix')
     for key, values in matrix.items():
@@ -227,11 +233,13 @@ def expand_scenario(path: Path, game_override=None):
             if key in step:
                 number(step[key], .01, 3600, key)
         if step['command'] == 'lua-file':
-            step['file'] = str(resolve(step.get('file'), path.parent))
+            step['file'] = str(resolve(step.get('file'), scenario_base))
             if not Path(step['file']).is_file():
                 raise UserError(f'Нет Lua-файла {step["file"]}')
         if step['command'] == 'wait' and (not isinstance(step.get('field'), str) or 'equals' not in step):
             raise UserError('wait требует field и equals.')
+        if step['command'] == 'wait-package':
+            identifier(step.get('value'))
     data['parallelism'] = number(data.get('parallelism', 4), 1, 64, 'parallelism', True)
     data['timeout'] = number(data.get('timeout', 120), .1, 3600, 'timeout')
     return data, variants

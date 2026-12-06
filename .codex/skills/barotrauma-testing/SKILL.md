@@ -5,7 +5,7 @@ description: "Применяй для испытаний модов Barotrauma �
 
 # Тестирование Barotrauma
 
-Используй переносимый [harness](../../../tools/barotrauma_harness/README.md) для поведения, требующего игры: загрузка контента/LuaCs/C#, GUI, мир, сохранение и сервер. Чистую Lua/Python-логику сначала проверяй соответствующими тестами проекта. Инструмент не зависит от Medical Icons; копируются две папки `tools/barotrauma_harness` и `.codex/skills/barotrauma-testing`, глобальная установка не нужна.
+Используй переносимый [harness](../../../tools/barotrauma_harness/README.md) для поведения, требующего игры: загрузка контента/LuaCs/C#, GUI, мир, сохранение и сервер. Чистую Lua/Python-логику сначала проверяй соответствующими тестами проекта. Для переноса скопируй `tools/barotrauma_harness` и этот навык в репозиторий мода.
 
 ## Подготовка
 
@@ -15,17 +15,25 @@ description: "Применяй для испытаний модов Barotrauma �
 
 Обычные проверки запускай без звука: harness по умолчанию ставит громкость музыки, эффектов, UI и входящего голоса в 0. Только когда сценарий проверяет звук, включи `"audio": true` в его профиле. У ранее созданных стендов тишина применяется при следующем start. Для других способов запуска обнуляй эти каналы в конфиге тестовой копии.
 
-## Короткий путь для этого мода
+## Быстрая проверка пакета
 
-**Пример:** четыре настоящих клиента Russian/English × 1280×720/1920×1080:
+В корне мода с `filelist.xml`:
 
 ```powershell
 python -B tools/barotrauma_harness/harness.py doctor
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-check-01 --dry-run
-python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner my-chat --id ass-check-01
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat --id mod-check-01 --dry-run
+python -B tools/barotrauma_harness/harness.py smoke --mod . --owner my-chat --id mod-check-01
 ```
 
-Замени my-chat/ID своими значениями. Пример проверяет пакет ass-project, загрузку модулей Advance Storage System и запись marker-файла в изолированный профиль. Он не проверяет поведение меню, фильтров и выдачи предметов. При переносе в другой мод замени profile/Lua-проверку. Для vanilla есть `examples/vanilla.json`, для сервера — `examples/server-profile.json`.
+Подставь свои `owner` и ID. `smoke` проверяет активный пакет по снимку указанного манифеста и сохраняет PNG. Вместо каталога можно передать сам манифест как `--mod filelist.xml`. Для XML-мода, которому не нужен LuaCs, добавь `--no-luacs`; для установленных зависимостей укажи `--workshop <id>`. Для проверки механики используй собственный сценарий с Lua-утверждениями или наблюдаемым результатом.
+
+**Пример:** проверка стенда с ванильным пакетом и снимком из игры:
+
+```powershell
+python -B tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/vanilla.json --owner my-chat --id vanilla-check-01 --dry-run
+```
+
+Убери `--dry-run` для фактического запуска. Пример серверного профиля — `tools/barotrauma_harness/examples/server-profile.json`.
 
 ## Самостоятельная проверка
 

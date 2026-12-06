@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from model import UserError, find_game, load_profile, number
+from model import RESERVED_PACKAGE_NAMES, UserError, find_game, identifier, load_profile, number
 from runner import run_scenario
 from runtime import Runtime
 from storage import Store
@@ -31,7 +31,7 @@ def help_flag(parser):
 
 def parser():
     result = RussianParser(description=__doc__, add_help=False,
-        epilog='Пример: python tools/barotrauma_harness/harness.py run --scenario tools/barotrauma_harness/examples/storage.json --owner мой-чат')
+        epilog='Пример: python tools/barotrauma_harness/harness.py smoke --mod . --owner мой-чат --dry-run')
     help_flag(result)
     result.add_argument('--game-root', type=Path, help='каталог игры; иначе game из JSON или поиск среди предков инструмента')
     result.add_argument('--json', action='store_true', help='машинный JSON-вывод, включая ошибки')
@@ -42,11 +42,12 @@ def parser():
         'result': 'прочитать состояние и результат ранее отправленного запроса', 'sync': 'обновить пакеты остановленного стенда из исходников',
         'stop': 'завершить только собственный проверенный процесс', 'reset': 'восстановить чистую среду, сохранив прошлые IPC/логи',
         'destroy': 'удалить остановленный собственный стенд с --yes', 'recover': 'явно сменить владельца остановленного заброшенного стенда',
-        'run': 'выполнить JSON-сценарий/матрицу с отдельными стендами'}
+        'run': 'выполнить JSON-сценарий/матрицу с отдельными стендами',
+        'smoke': 'запустить клиент, проверить активный пакет и получить снимок экрана'}
     for name, description in descriptions.items():
         command = commands.add_parser(name, description=description, help=description, add_help=False)
         help_flag(command)
-        if name not in {'doctor', 'list', 'run'}:
+        if name not in {'doctor', 'list', 'run', 'smoke'}:
             command.add_argument('--id', required=True, help='уникальное имя стенда: латиница, цифры, дефис, подчёркивание; регистр не учитывается')
         if name not in {'doctor', 'list', 'status', 'result'}:
             command.add_argument('--owner', required=True, help='устойчивый идентификатор вашего чата/агента; чужие стенды изменять нельзя')
@@ -68,15 +69,47 @@ def parser():
             command.add_argument('--yes', action='store_true', help='явно разрешить удаление собственных файлов runtime')
         if name == 'recover':
             command.add_argument('--previous-owner', required=True, help='прежний owner; используйте только по явному поручению владельца')
-        if name == 'run':
-            command.add_argument('--scenario', type=Path, required=True, help='JSON-сценарий schema=1; пути считаются от соответствующих JSON')
+        if name in {'run', 'smoke'}:
             command.add_argument('--id', help='префикс ID вариантов и каталога результатов; иначе время + случайный суффикс')
             command.add_argument('--keep', action='store_true', help='сохранить остановленные runtime; по умолчанию после сбора доказательств удаляются')
+        if name == 'run':
+            command.add_argument('--scenario', type=Path, required=True, help='JSON-сценарий schema=1; пути считаются от соответствующих JSON')
             command.add_argument('--parallelism', type=int, help='предел параллельных вариантов, 1..64; иначе из JSON, по умолчанию 4')
+        if name == 'smoke':
+            command.add_argument('--mod', type=Path, required=True, help='каталог проверяемого мода или его filelist.xml; путь от текущего каталога')
+            command.add_argument('--mod-name', help='имя папки пакета в стенде; по умолчанию исходное имя, если оно допустимо и свободно, иначе smoke-mod')
+            command.add_argument('--workshop', action='append', default=[], help='ID установленной зависимости Workshop; можно указать несколько раз в порядке загрузки')
+            command.add_argument('--no-luacs', action='store_true', help='не подключать LuaCs; по умолчанию LuaCs, C# и sandbox включены')
     return result
 
 
+def smoke_package_name(folder_name, workshop, luacs_enabled):
+    reserved = RESERVED_PACKAGE_NAMES.union(workshop)
+    if luacs_enabled:
+        reserved.add('luacs')
+    try:
+        name = identifier(folder_name)
+    except UserError:
+        return 'smoke-mod'
+    return 'smoke-mod' if name.casefold() in reserved else name
+
+
 def dispatch(args):
+    if args.action == 'smoke':
+        source = args.mod.expanduser()
+        if source.is_file() and source.name.casefold() != 'filelist.xml':
+            raise UserError('Путь пакета должен вести к папке или filelist.xml.')
+        source = source.resolve()
+        folder_name = source.parent.name if source.is_file() else source.name
+        luacs_enabled = not args.no_luacs
+        name = args.mod_name if args.mod_name is not None else smoke_package_name(folder_name, args.workshop, luacs_enabled)
+        scenario = {
+            'schema': 1,
+            'profile': {'schema': 1, 'luacs': {'enabled': luacs_enabled},
+                        'mods': [{'workshop': item} for item in args.workshop] + [{'path': str(source), 'name': name}]},
+            'steps': [{'command': 'wait-package', 'value': name}, {'command': 'screenshot'}],
+        }
+        return run_scenario(scenario, args.owner, args.game_root, args.id, args.keep, args.dry_run)
     if args.action == 'run':
         if args.parallelism is not None:
             number(args.parallelism, 1, 64, 'parallelism', True)

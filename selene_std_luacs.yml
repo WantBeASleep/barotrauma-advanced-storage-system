@@ -1,5 +1,5 @@
 ---
-# Сгенерировано tools/selene_std/generate_selene_std.py; вручную не изменять.
+# Снимок объединённого API LuaCs для Selene.
 # Источники: Barotrauma-Lua-Annotations/Library/Client и Library/Server.
 # Игровые объекты — any; штатные функции предоставляет встроенный std lua52.
 globals:
