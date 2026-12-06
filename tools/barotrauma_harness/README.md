@@ -2,6 +2,8 @@
 
 Полноценные фоновые клиенты и private dedicated server с собственными модами, конфигами, профилями, кэшами, разрешениями C# и сохранениями. Управление выполняется на игровом потоке; PNG читается из GPU, без мыши, клавиатуры и захвата рабочего стола. Несколько агентов могут работать одновременно, каждый со своими ID и owner.
 
+Для проверки мультиплеера на одном ПК можно подключить [два клиента к одному серверу](#локальный-сетевой-раунд) и проверить поведение мода у обоих игроков в общем раунде.
+
 Стенды по умолчанию без звука: музыка, эффекты, UI и входящий голос имеют громкость 0 в конфиге тестовой копии. Для проверки звука задайте в профиле `"audio": true`: используются штатные уровни игры, без отключения звука при потере фокуса. Это действует и для ранее созданных стендов при следующем start; параметры основной игры и микшер Windows не меняются.
 
 ## Требования и перенос
@@ -149,6 +151,67 @@ python -B tools/barotrauma_harness/harness.py status --id my-client
 ## Dedicated server и границы
 
 Пример — `examples/server-profile.json`. Включены только приватный сервер и отдельные порты; public/UPnP выключены. Перед объявлением готовности и штатным выходом учитывается готовность ModSender, чтобы не прерывать архивирование модов. Серверный hook собран без клиентских графических зависимостей. Логи и управление не требуют консольного окна. Команда screenshot серверу возвращает ошибку.
+
+### Локальный сетевой раунд
+
+Harness позволяет на одном ПК запустить приватный dedicated server и два фоновых клиента в одном сетевом раунде. У каждого клиента свой runtime и каталог сохранений. Этот режим подходит для проверки взаимодействия игроков и изоляции личных данных при работе с одним игровым объектом. Варианты `run` с `matrix` запускаются как независимые стенды.
+
+**Пример:** создайте три стенда командами `create` и `start` из раздела «Один стенд». Используйте один собственный `--owner` и три уникальных ID, например `mp-server`, `mp-a`, `mp-b`. Возьмите за основу `examples/server-profile.json` для сервера и `examples/vanilla-profile.json` для обоих клиентов. Во всех профилях включите `luacs.enabled` и задайте одинаковый упорядоченный список пакетов с модом. Копируя профиль в новый каталог, пересчитайте относительные пути. Для сервера выберите свободные `port` и `query_port`, например 28746 и 28747, и задайте `require_authentication: false` внутри `server`.
+
+1. Дождитесь `live.serverPackagesReady=true` и `live.luaCsState=Running` на сервере. На каждом клиенте из меню выполните `request --id <клиент> --owner <владелец> console 'quickstart Azimuth'`. Перед Lua-запросом дождитесь `live.screen=GameScreen` и `live.luaCsState=Running`. Сверьте разные `live.saveFolder` у клиентов.
+2. Сохраните приведённый Lua-код как `direct-a.lua` и отправьте его клиенту A через `request --id mp-a --owner <владелец> lua-file direct-a.lua`. Для клиента B скопируйте файл, замените имя на `Harness-B` и отправьте его в `mp-b`. В `target` указывайте loopback и **игровой** порт сервера.
+
+   ```lua
+   local player, target = "Harness-A", "127.0.0.1:28746"
+   local descriptor = LuaUserData.RegisterType("Barotrauma.ServerListScreen")
+   LuaUserData.MakeMethodAccessible(descriptor, "ShowDirectJoinPrompt")
+   LuaUserData.RegisterType("Barotrauma.GameMain")
+   local screen = LuaUserData.CreateStatic("Barotrauma.GameMain").ServerListScreen
+   if not screen.ClientNameBox then screen.Select() end
+   screen.ClientNameBox.Text = player
+   screen.ShowDirectJoinPrompt()
+
+   local function list(values)
+      if type(values) == "table" then return values end
+      local items = {}
+      for value in values do items[#items + 1] = value end
+      return items
+   end
+
+   local boxes = LuaUserData.CreateStatic("Barotrauma.GUIMessageBox").MessageBoxes
+   for _, box in ipairs(list(boxes)) do
+      if LuaUserData.IsTargetType(box, "Barotrauma.GUIMessageBox") then
+         local buttons = list(box.Buttons)
+         if #buttons == 3 then
+            for field in box.Content.GetAllChildren() do
+               if LuaUserData.IsTargetType(field, "Barotrauma.GUITextBox") then
+                  field.Text = target
+                  buttons[1].OnClicked.Invoke(buttons[1], nil)
+                  return {player = player, target = target, submitted = true}
+               end
+            end
+         end
+      end
+   end
+   error("Не найден диалог прямого входа")
+   ```
+
+   Скрипт вызывает штатный диалог Direct Join и его обработчик на игровом потоке, поэтому окно можно оставить фоновым. Успешный Lua-ответ подтверждает отправку запроса. Обработчик кнопки может вернуть `false` при успешном подключении.
+
+3. Сохраните серверную проверку как `round.lua` и вызовите её через `request --id mp-server --owner <владелец> lua-file round.lua`.
+
+   ```lua
+   local server = assert(Game.Server, "Сервер недоступен")
+   local players = {}
+   for client in server.ConnectedClients do
+      players[#players + 1] = {name = tostring(client.Name), in_game = client.InGame}
+   end
+   return {players = players, started = server.GameStarted}
+   ```
+
+   Дождитесь обоих имён в `players`. Затем отправьте серверу отдельными запросами `console` команды `gamemode sandbox`, `sub Azimuth`, `startgame`. Повторяйте проверку до `started=true` и `in_game=true` у обоих игроков.
+4. На каждом клиенте проверьте `live.screen=GameScreen` и выполните `request --id <клиент> --owner <владелец> lua 'assert(Game.IsMultiplayer and Game.Client); return {multiplayer = Game.IsMultiplayer}'`. Если игра отклоняет клиентский Lua-запрос из-за прав, на приватном тестовом сервере выдайте этому игроку разрешение через `console 'givecommandperm Harness-B cl_lua'`, подставив нужное имя. Для проверки мода добавьте Lua-утверждения с обеих сторон, например сравните ID общего объекта и проверьте разные личные данные клиентов.
+5. Сохраните ответы и нужные GPU-снимки. Завершите оба клиента и сервер командами `stop`, затем удалите свои стенды через `destroy --yes`.
 
 Стенды разделяют Windows-пользователя, Steam-аккаунт, CPU/GPU. Это не защитная песочница для недоверенных C# модов. Нет обещания независимых Steam-личностей, полного отсутствия сети, детерминированного FPS или успешного P2P/интернет-входа. Harness не исправляет AuthenticationRequired и не подменяет сетевую аутентификацию. Графическому клиенту нужен рабочий GPU; dedicated server не проверяет клиентскую вёрстку.
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Испытания Barotrauma"
-  short_description: "Фоновые стенды и параллельные испытания модов"
-  default_prompt: "Используй $barotrauma-testing для проверки мода на независимых стендах Barotrauma."
+  short_description: "Фоновые стенды и локальные сетевые раунды Barotrauma"
+  default_prompt: "Используй $barotrauma-testing для проверки мода на независимых стендах или в общем локальном сетевом раунде Barotrauma."
